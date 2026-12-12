@@ -1,4 +1,3 @@
-
 <template>
   <div class="puzzle-screen">
     <section
@@ -96,9 +95,11 @@
                 <div
                   class="lesson-progress-fill"
                   :style="{
-                    width: `${puzzlesToComplete > 0
-                      ? (completedCount / puzzlesToComplete) * 100
-                      : 0}%`,
+                    width: `${
+                      puzzlesToComplete > 0
+                        ? (completedCount / puzzlesToComplete) * 100
+                        : 0
+                    }%`,
                   }"
                 />
               </div>
@@ -121,7 +122,7 @@
               title="Return to lesson tutorial"
               @click="$emit('return-to-tutorial')"
             >
-              <span aria-hidden="true">Lesson  <span class="lesson-arrow">→</span></span>
+              <span aria-hidden="true">Lesson <span class="lesson-arrow">→</span></span>
             </button>
           </div>
         </LessonCard>
@@ -152,12 +153,12 @@
 </template>
 
 <script>
-import ChessBoard from './ChessBoard.vue';
-import DragonProgress from './DragonProgress.vue';
-import LessonCard from './LessonCard.vue';
+import ChessBoard from "./ChessBoard.vue";
+import DragonProgress from "./DragonProgress.vue";
+import LessonCard from "./lessons/LessonCard.vue";
 
 export default {
-  name: 'PuzzleScreen',
+  name: "PuzzleScreen",
 
   components: {
     ChessBoard,
@@ -180,7 +181,7 @@ export default {
     },
     companionState: {
       type: String,
-      default: 'curious',
+      default: "curious",
     },
     completedCount: {
       type: Number,
@@ -216,7 +217,7 @@ export default {
     },
     orientation: {
       type: String,
-      default: 'white',
+      default: "white",
     },
     moveFeedback: {
       type: Object,
@@ -224,20 +225,20 @@ export default {
     },
     turnInstruction: {
       type: String,
-      default: '',
+      default: "",
     },
   },
 
   emits: [
-    'retry',
-    'fen-changed',
-    'move-made',
-    'opponent-move-failed',
-    'opponent-move-complete',
-    'next-puzzle',
-    'back',
-    'open-dragon-profile',
-    'return-to-tutorial',
+    "retry",
+    "fen-changed",
+    "move-made",
+    "opponent-move-failed",
+    "opponent-move-complete",
+    "next-puzzle",
+    "back",
+    "open-dragon-profile",
+    "return-to-tutorial",
   ],
 
   methods: {
@@ -478,9 +479,7 @@ export default {
   font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
-  transition:
-    background 0.2s ease,
-    transform 0.2s ease;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .button:active {

@@ -1,4 +1,3 @@
-
 <template>
   <main class="dragonland-screen">
     <ImageLoading
@@ -40,7 +39,11 @@
         <template #default>
           <div class="lesson-panel-content">
             <span class="panel-icon">
-              {{ chessPieces[lessons.indexOf(selectedLesson) % chessPieces.length] }}
+              {{
+                chessPieces[
+                  lessons.indexOf(selectedLesson) % chessPieces.length
+                ]
+              }}
             </span>
 
             <div class="panel-details">
@@ -65,14 +68,14 @@
 import {
   DRAGONLAND_CHESS_PIECES,
   DRAGONLAND_MAP_IMAGES,
-} from '@/constants/dragonland';
+} from "@/constants/dragonland";
 
-import DragonlandMap from './DragonlandMap.vue';
-import LessonCard from './LessonCard.vue';
-import ImageLoading from './ImageLoading.vue';
+import DragonlandMap from "./DragonlandMap.vue";
+import LessonCard from "./lessons/LessonCard.vue";
+import ImageLoading from "./ImageLoading.vue";
 
 export default {
-  name: 'DragonlandScreen',
+  name: "DragonlandScreen",
 
   components: {
     DragonlandMap,
@@ -95,7 +98,7 @@ export default {
     },
   },
 
-  emits: ['select-lesson', 'christmas-theme-change'],
+  emits: ["select-lesson", "christmas-theme-change"],
 
   data() {
     return {
@@ -109,7 +112,9 @@ export default {
 
   computed: {
     mapImageUrl() {
-      return `${import.meta.env.BASE_URL}images/maps/${this.currentMapImageName}`;
+      return `${import.meta.env.BASE_URL}images/maps/${
+        this.currentMapImageName
+      }`;
     },
 
     currentMapImageName() {
@@ -126,8 +131,8 @@ export default {
 
     loadingText() {
       return this.isChristmasMap
-        ? 'Loading Christmas map...'
-        : 'Loading Dragonland map...';
+        ? "Loading Christmas map..."
+        : "Loading Dragonland map...";
     },
 
     selectedLesson() {
@@ -221,7 +226,7 @@ export default {
 
       // If the target map is already loaded, switch immediately.
       if (this.loadedImages[targetImageName]) {
-        this.$emit('christmas-theme-change', !this.isChristmasMap);
+        this.$emit("christmas-theme-change", !this.isChristmasMap);
         return;
       }
 
@@ -237,7 +242,7 @@ export default {
         return;
       }
 
-      this.$emit('christmas-theme-change', !this.isChristmasMap);
+      this.$emit("christmas-theme-change", !this.isChristmasMap);
     },
   },
 };

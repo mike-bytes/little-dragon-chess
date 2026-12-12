@@ -44,14 +44,14 @@
         :theme-ratings="
           puzzleRatingState
             ? Object.entries(puzzleRatingState.themes).map(
-                ([theme, rating]) => ({
-                  theme,
-                  rating: rating.rating,
-                  highestRating: rating.highestRating,
-                  highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
-                  puzzlesPlayed: rating.puzzlesPlayed,
-                })
-              )
+              ([theme, rating]) => ({
+                theme,
+                rating: rating.rating,
+                highestRating: rating.highestRating,
+                highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
+                puzzlesPlayed: rating.puzzlesPlayed,
+              })
+            )
             : []
         "
         @back="handleDragonProfileBack"
@@ -98,7 +98,7 @@ import { markRaw } from "vue";
 import AppHeader from "./components/AppHeader.vue";
 import DragonIntroduction from "./components/DragonIntroduction.vue";
 import ProfileScreen from "./components/ProfileScreen.vue";
-import LessonScreen from "./components/LessonScreen.vue";
+import LessonScreen from "./components/lessons/LessonScreen.vue";
 import PuzzleScreen from "./components/PuzzleScreen.vue";
 import DragonlandScreen from "./components/DragonlandScreen.vue";
 
@@ -246,8 +246,8 @@ export default {
         }
       )
     );
-
     this.music.setTheme(this.isChristmasTheme, false);
+
     this.session = markRaw(new PuzzleSessionService());
     this.lessonProgress = markRaw(new LessonProgressService());
     this.dragonProfile = markRaw(new DragonProfileService());
