@@ -4,11 +4,7 @@
       width="100%"
       max-width="560px"
       margin="0 auto"
-      padding="12px 15px"
       border-radius="16px"
-      background="#fff"
-      border="1px solid #eee7f3"
-      shadow="0 3px 12px rgb(91 72 117 / 6%)"
     >
       <template #default>
         <h2>{{ lesson.title }} ✨</h2>
@@ -23,17 +19,14 @@
       message="Professor Puff is getting ready..."
     />
 
-    <section
-      v-else-if="showTeacherIntro"
-      class="teacher-introduction"
-    >
+    <section v-else-if="showTeacherIntro" class="teacher-introduction">
       <div class="teacher-area">
         <div class="teacher-character">
           <img
             class="teacher-avatar"
             :src="TEACHER_GREETING"
             alt="Professor Puff"
-          >
+          />
           <span class="teacher-name">Professor Puff</span>
         </div>
 
@@ -57,37 +50,22 @@
       </div>
 
       <div class="introduction-footer">
-        <button
-          class="button button-primary"
-          @click="beginLesson"
-        >
+        <button class="button button-primary" @click="beginLesson">
           Let's begin! →
         </button>
       </div>
     </section>
 
-    <GuidedExample
-      v-else-if="example"
-      :example="example"
-    >
+    <LessonExample v-else-if="example" :example="example">
       <template #footer-action>
-        <button
-          class="button button-primary"
-          @click="$emit('start')"
-        >
+        <button class="button button-primary" @click="$emit('start')">
           Puzzles →
         </button>
       </template>
-    </GuidedExample>
+    </LessonExample>
 
-    <section
-      v-else
-      class="lesson-footer"
-    >
-      <button
-        class="button button-primary"
-        @click="$emit('start')"
-      >
+    <section v-else class="lesson-footer">
+      <button class="button button-primary" @click="$emit('start')">
         Puzzles →
       </button>
     </section>
@@ -95,18 +73,18 @@
 </template>
 
 <script>
-import GuidedExample from './GuidedExample.vue';
-import LessonCard from './LessonCard.vue';
-import ImageLoading from './ImageLoading.vue';
-import SpeechBubble from './SpeechBubble.vue';
+import LessonExample from "./LessonExample.vue";
+import LessonCard from "./LessonCard.vue";
+import ImageLoading from "./ImageLoading.vue";
+import SpeechBubble from "./SpeechBubble.vue";
 
-import { TEACHER_INTRO_KEY, TEACHER_GREETING } from '@/constants/teacher.js';
+import { TEACHER_INTRO_KEY, TEACHER_GREETING } from "@/constants/teacher.js";
 
 export default {
-  name: 'LessonScreen',
+  name: "LessonScreen",
 
   components: {
-    GuidedExample,
+    LessonExample,
     LessonCard,
     ImageLoading,
     SpeechBubble,
@@ -127,7 +105,7 @@ export default {
     },
   },
 
-  emits: ['start'],
+  emits: ["start"],
 
   data() {
     return {
@@ -162,14 +140,14 @@ export default {
       this.loadingTeacherIntro = false;
       this.showTeacherIntro = false;
 
-      const isFirstLesson = this.lesson.id === 'mate-in-1';
+      const isFirstLesson = this.lesson.id === "mate-in-1";
 
       if (!isFirstLesson) {
         return;
       }
 
       const hasSeenIntroduction =
-        localStorage.getItem(TEACHER_INTRO_KEY) === 'true';
+        localStorage.getItem(TEACHER_INTRO_KEY) === "true";
 
       if (hasSeenIntroduction) {
         return;
@@ -200,7 +178,7 @@ export default {
     },
 
     beginLesson() {
-      localStorage.setItem(TEACHER_INTRO_KEY, 'true');
+      localStorage.setItem(TEACHER_INTRO_KEY, "true");
       this.showTeacherIntro = false;
     },
   },
@@ -218,11 +196,11 @@ export default {
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  background: #fff;
-  border: 1px solid #eee7f3;
-  border-radius: 16px;
-  padding: 12px 15px;
-  box-shadow: 0 3px 12px rgb(91 72 117 / 6%);
+  background: transparent;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
 }
 
 .lesson-screen :deep(.lesson-card h2) {
@@ -315,9 +293,7 @@ export default {
   font-size: 0.85rem;
   font-weight: 800;
   cursor: pointer;
-  transition:
-    background 0.2s ease,
-    transform 0.2s ease;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .button:active {
@@ -335,7 +311,7 @@ export default {
 
 @media (max-width: 480px) {
   .lesson-screen :deep(.lesson-card) {
-    padding: 10px 11px;
+    padding: 5px 5px;
     border-radius: 14px;
   }
 

@@ -1,5 +1,5 @@
 <template>
-  <section class="guided-example">
+  <section class="lesson-example">
     <ChessBoard
       ref="chessBoard"
       :starting-fen="example.startingFen"
@@ -17,21 +17,9 @@
           ◀
         </button>
 
-        <button
-          v-if="!isComplete"
-          type="button"
-          @click="nextMove"
-        >
-          ▶
-        </button>
+        <button v-if="!isComplete" type="button" @click="nextMove">▶</button>
 
-        <button
-          v-else
-          type="button"
-          @click="resetExample"
-        >
-          Replay
-        </button>
+        <button v-else type="button" @click="resetExample">Replay</button>
       </div>
 
       <slot name="footer-action" />
@@ -44,7 +32,7 @@
           class="teacher-avatar"
           :src="TEACHER_INSTRUCT"
           alt="Your chess teacher"
-        >
+        />
         <span class="teacher-name">Professor Puff</span>
       </div>
 
@@ -78,13 +66,13 @@
 </template>
 
 <script>
-import { Chess } from 'chess.js';
-import ChessBoard from './ChessBoard.vue';
-import SpeechBubble from './SpeechBubble.vue';
-import { TEACHER_INSTRUCT } from '@/constants/teacher.js';
+import { Chess } from "chess.js";
+import ChessBoard from "./ChessBoard.vue";
+import SpeechBubble from "./SpeechBubble.vue";
+import { TEACHER_INSTRUCT } from "@/constants/teacher.js";
 
 export default {
-  name: 'GuidedExample',
+  name: "LessonExample",
 
   components: {
     ChessBoard,
@@ -196,7 +184,7 @@ export default {
 </script>
 
 <style scoped>
-.guided-example {
+.lesson-example {
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
@@ -322,7 +310,7 @@ export default {
 }
 
 @media (max-width: 480px) {
-  .guided-example {
+  .lesson-example {
     padding: 4px;
     border-radius: 12px;
   }
