@@ -1,4 +1,3 @@
-
 <template>
   <section class="guided-example">
     <ChessBoard
@@ -43,7 +42,7 @@
       <div class="teacher-character">
         <img
           class="teacher-avatar"
-          :src="TEACHER_IMAGE"
+          :src="TEACHER_INSTRUCT"
           alt="Your chess teacher"
         >
         <span class="teacher-name">Professor Puff</span>
@@ -82,7 +81,7 @@
 import { Chess } from 'chess.js';
 import ChessBoard from './ChessBoard.vue';
 import SpeechBubble from './SpeechBubble.vue';
-import { TEACHER_IMAGE } from '@/constants/teacher.js';
+import { TEACHER_INSTRUCT } from '@/constants/teacher.js';
 
 export default {
   name: 'GuidedExample',
@@ -104,7 +103,7 @@ export default {
       currentMoveIndex: 0,
       positions: [],
       movesWithSan: [],
-      TEACHER_IMAGE,
+      TEACHER_INSTRUCT,
     };
   },
 

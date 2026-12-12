@@ -1,4 +1,3 @@
-
 <template>
   <section class="lesson-screen">
     <LessonCard
@@ -32,7 +31,7 @@
         <div class="teacher-character">
           <img
             class="teacher-avatar"
-            :src="TEACHER_IMAGE"
+            :src="TEACHER_GREETING"
             alt="Professor Puff"
           >
           <span class="teacher-name">Professor Puff</span>
@@ -41,22 +40,19 @@
         <SpeechBubble
           class="teacher-speech"
           background="#edf4e9"
-          color="#74618d"
+          color="#58764f"
           outline="#8faf8b"
           placement="left"
           paragraph-gap="12px"
         >
           <p>
-            Well, hello there, young chess adventurer! I'm Professor Puff, your
-            chess teacher.
+            Hello, young chess adventurer! I'm Professor Puff, your chess
+            teacher.
           </p>
 
-          <p>
-            I'll help you discover clever moves, solve tricky puzzles, and learn
-            the secrets of chess.
-          </p>
+          <p>Let's explore clever moves and solve tricky puzzles together!</p>
 
-          <p>Are you ready to begin? Let's make some magic!</p>
+          <p>Ready to begin? Let the magic start!</p>
         </SpeechBubble>
       </div>
 
@@ -104,7 +100,7 @@ import LessonCard from './LessonCard.vue';
 import ImageLoading from './ImageLoading.vue';
 import SpeechBubble from './SpeechBubble.vue';
 
-import {TEACHER_INTRO_KEY, TEACHER_IMAGE} from '@/constants/teacher.js';
+import { TEACHER_INTRO_KEY, TEACHER_GREETING } from '@/constants/teacher.js';
 
 export default {
   name: 'LessonScreen',
@@ -138,7 +134,7 @@ export default {
       showTeacherIntro: false,
       loadingTeacherIntro: false,
       teacherIntroLoadId: 0,
-      TEACHER_IMAGE,
+      TEACHER_GREETING,
     };
   },
 
@@ -195,7 +191,7 @@ export default {
 
       image.onload = finishLoading;
       image.onerror = finishLoading;
-      image.src = TEACHER_IMAGE;
+      image.src = TEACHER_GREETING;
 
       // Handle images already available in the browser cache.
       if (image.complete) {
