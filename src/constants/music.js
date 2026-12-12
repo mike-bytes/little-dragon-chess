@@ -9,6 +9,7 @@ export const MUSIC_TRACKS = {
   ],
   christmas: [
     'christmas/christmas-little-dragons1.mp3',
+    'christmas/checkmate-cinnamon2.mp3',
     'christmas/litte-dragons-check-and-cheer1.mp3',
     'christmas/christmas-little-dragons2.mp3',
     'christmas/litte-dragons-check-and-cheer2.mp3',
