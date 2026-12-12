@@ -5,11 +5,15 @@
       :current-screen="currentScreen"
       :profile="dragonProfileState"
       :music-enabled="musicEnabled"
+      :music-tracks="musicTracks"
+      :current-track-index="currentTrackIndex"
       @toggle-music="toggleMusic"
+      @next-track="nextMusicTrack"
+      @previous-track="previousMusicTrack"
+      @select-track="selectMusicTrack"
       @back="handleBack"
       @open-profile="openDragonProfile"
     />
-
     <main class="main-content">
       <DragonIntroduction
         v-if="currentScreen === 'dragon-introduction'"
@@ -40,14 +44,14 @@
         :theme-ratings="
           puzzleRatingState
             ? Object.entries(puzzleRatingState.themes).map(
-              ([theme, rating]) => ({
-                theme,
-                rating: rating.rating,
-                highestRating: rating.highestRating,
-                highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
-                puzzlesPlayed: rating.puzzlesPlayed,
-              })
-            )
+                ([theme, rating]) => ({
+                  theme,
+                  rating: rating.rating,
+                  highestRating: rating.highestRating,
+                  highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
+                  puzzlesPlayed: rating.puzzlesPlayed,
+                })
+              )
             : []
         "
         @back="handleDragonProfileBack"
@@ -111,6 +115,7 @@ import { DragonCompanionService } from "./services/dragonCompanionService";
 
 import { LESSONS, LESSON_CONFIG } from "./lessons/lessonMetadata";
 import { LESSON_EXAMPLES } from "./lessons/lessonExamples";
+import { MUSIC_TRACKS } from "@/constants/music";
 
 export default {
   components: {
@@ -157,6 +162,7 @@ export default {
         snacksToNextLevel: 75,
         selectedStageIndex: 0,
       },
+      currentTrackIndex: 0,
     };
   },
 
@@ -205,6 +211,9 @@ export default {
 
       return this.puzzleSolvingSide === "w" ? "White to play" : "Black to play";
     },
+    musicTracks() {
+      return MUSIC_TRACKS[this.isChristmasTheme ? "christmas" : "default"];
+    },
   },
 
   watch: {
@@ -227,11 +236,18 @@ export default {
 
   created() {
     this.music = markRaw(
-      new MusicService(import.meta.env.BASE_URL, () => {
-        this.musicEnabled = false;
-      })
+      new MusicService(
+        import.meta.env.BASE_URL,
+        () => {
+          this.musicEnabled = false;
+        },
+        (trackIndex) => {
+          this.currentTrackIndex = trackIndex;
+        }
+      )
     );
 
+    this.music.setTheme(this.isChristmasTheme, false);
     this.session = markRaw(new PuzzleSessionService());
     this.lessonProgress = markRaw(new LessonProgressService());
     this.dragonProfile = markRaw(new DragonProfileService());
@@ -296,6 +312,21 @@ export default {
 
       this.musicEnabled = true;
       this.music.play();
+    },
+
+    selectMusicTrack(index) {
+      this.music.selectTrack(index);
+      this.musicEnabled = true;
+    },
+
+    nextMusicTrack() {
+      this.music.nextTrack();
+      this.musicEnabled = true;
+    },
+
+    previousMusicTrack() {
+      this.music.previousTrack();
+      this.musicEnabled = true;
     },
 
     handleChristmasThemeChange(isChristmas) {

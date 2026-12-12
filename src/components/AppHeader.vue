@@ -1,4 +1,3 @@
-
 <template>
   <header class="app-header">
     <div class="header-content">
@@ -14,9 +13,9 @@
         <div class="header-brand">
           <h1>
             {{
-              currentScreen === 'dragon-profile'
-                ? 'My Little Dragon'
-                : 'Little Dragon Chess'
+              currentScreen === "dragon-profile"
+                ? "My Little Dragon"
+                : "Little Dragon Chess"
             }}
           </h1>
         </div>
@@ -26,9 +25,8 @@
         <button
           class="music-button"
           :class="{ 'is-playing': musicEnabled }"
-          :aria-label="musicEnabled ? 'Turn music off' : 'Turn music on'"
-          :aria-pressed="musicEnabled"
-          @click="$emit('toggle-music')"
+          aria-label="Open music player"
+          @click="isMusicModalOpen = true"
         >
           ♫
         </button>
@@ -44,21 +42,37 @@
             :alt="`${currentStage.name} dragon`"
           >
           <span class="dragon-profile-info">
-            <strong>{{ profile.name || 'My Little Dragon' }}</strong>
+            <strong>{{ profile.name || "My Little Dragon" }}</strong>
             <small>{{ currentStage.name }} · 🍪 {{ profile.snacks }}</small>
           </span>
         </button>
       </div>
     </div>
   </header>
+
+  <MusicModal
+    :is-open="isMusicModalOpen"
+    :tracks="musicTracks"
+    :current-track-index="currentTrackIndex"
+    :music-enabled="musicEnabled"
+    @close="isMusicModalOpen = false"
+    @toggle-play="$emit('toggle-music')"
+    @next-track="$emit('next-track')"
+    @previous-track="$emit('previous-track')"
+    @select-track="$emit('select-track', $event)"
+  />
 </template>
 
 <script>
-import { DRAGON_EVOLUTION_STAGES } from '@/constants/dragonProfile.js';
+import { DRAGON_EVOLUTION_STAGES } from "@/constants/dragonProfile.js";
+import MusicModal from "./MusicModal.vue";
 
 export default {
-  name: 'AppHeader',
+  name: "AppHeader",
 
+  components: {
+    MusicModal,
+  },
   props: {
     currentScreen: {
       type: String,
@@ -72,23 +86,40 @@ export default {
       type: Boolean,
       default: false,
     },
+    musicTracks: {
+      type: Array,
+      required: true,
+    },
+    currentTrackIndex: {
+      type: Number,
+      required: true,
+    },
   },
 
-  emits: ['back', 'open-profile', 'toggle-music'],
+  emits: [
+    "back",
+    "open-profile",
+    "toggle-music",
+    "next-track",
+    "previous-track",
+    "select-track",
+  ],
+
+  data() {
+    return {
+      isMusicModalOpen: false,
+    };
+  },
 
   computed: {
     currentStage() {
       const selectedIndex =
         this.profile?.selectedStageIndex ?? this.profile?.levelIndex ?? 0;
 
-      return DRAGON_EVOLUTION_STAGES[selectedIndex] ?? DRAGON_EVOLUTION_STAGES[0];
+      return (
+        DRAGON_EVOLUTION_STAGES[selectedIndex] ?? DRAGON_EVOLUTION_STAGES[0]
+      );
     },
-  },
-
-  mounted() {
-    console.log('Profile:', this.profile);
-  console.log('Current stage:', this.currentStage);
-  console.log('Image URL:', this.currentStage.image);
   },
 };
 </script>
@@ -182,7 +213,7 @@ export default {
 }
 
 .music-button:not(.is-playing)::after {
-  content: '';
+  content: "";
   position: absolute;
   width: 25px;
   height: 2px;

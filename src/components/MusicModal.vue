@@ -1,55 +1,84 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="music-modal"
-    @click.self="closeModal"
-  >
+  <div v-if="isOpen" class="music-modal" @click.self="$emit('close')">
     <div
+      ref="dialog"
       class="music-modal-container"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="music-modal-title"
+      tabindex="-1"
       @click.stop
+      @keydown="handleKeydown"
     >
       <div class="music-modal-header">
-        <h2>Music</h2>
+        <h2 id="music-modal-title">Music</h2>
+
         <button
+          ref="closeButton"
           class="music-modal-close-button"
-          aria-label="Close"
-          @click="closeModal"
+          type="button"
+          aria-label="Close music"
+          @click="$emit('close')"
         >
           ×
         </button>
       </div>
+
       <div class="music-modal-body">
+        <p class="current-track">
+          {{ currentTrack?.title || "No track selected" }}
+        </p>
+
         <div class="music-controls">
           <button
-            :disabled="currentTrack <= 0"
-            :aria-label="currentTrack <= 0 ? 'Previous song (disabled)' : 'Previous song'"
-            @click="previousTrack"
+            class="music-control-button"
+            type="button"
+            aria-label="Previous song"
+            @click="$emit('previous-track')"
           >
-            ⏮️
+            ⏮
           </button>
+
           <button
-            :aria-label="isPlaying ? 'Pause music' : 'Play music'"
-            @click="togglePlayPause"
+            class="music-control-button play-button"
+            type="button"
+            :aria-label="musicEnabled ? 'Pause music' : 'Play music'"
+            @click="$emit('toggle-play')"
           >
-            {{ isPlaying ? '⏸️' : '▶️' }}
+            {{ musicEnabled ? "▐▐" : "▶" }}
           </button>
+
           <button
-            :disabled="currentTrack >= musicTracks.length - 1"
-            :aria-label="currentTrack >= musicTracks.length - 1 ? 'Next song (disabled)' : 'Next song'"
-            @click="nextTrack"
+            class="music-control-button"
+            type="button"
+            aria-label="Next song"
+            @click="$emit('next-track')"
           >
-            ⏭️
+            ⏭
           </button>
         </div>
-        <ul>
+
+        <ul class="music-track-list">
           <li
-            v-for="(track, index) in musicTracks"
-            :key="index"
+            v-for="(track, index) in tracks"
+            :key="track.file"
             class="music-track-item"
-            :class="{ 'music-track-item-selected': currentTrack === index }"
-            @click="selectTrack(index)"
+            :class="{
+              'music-track-item-selected': currentTrackIndex === index,
+            }"
           >
-            {{ track }}
+            <button
+              type="button"
+              class="music-track-button"
+              :aria-pressed="currentTrackIndex === index"
+              @click="$emit('select-track', index)"
+            >
+              <span>{{ track.title }}</span>
+
+              <span v-if="currentTrackIndex === index">
+                {{ musicEnabled ? "♫" : "Ⅱ" }}
+              </span>
+            </button>
           </li>
         </ul>
       </div>
@@ -58,157 +87,213 @@
 </template>
 
 <script>
-import { MUSIC_TRACKS } from '@/constants/music'
+import { nextTick } from "vue";
 
 export default {
-  name: 'MusicModal',
+  name: "MusicModal",
 
   props: {
     isOpen: {
       type: Boolean,
       required: true,
     },
+    tracks: {
+      type: Array,
+      required: true,
+    },
+    currentTrackIndex: {
+      type: Number,
+      required: true,
+    },
+    musicEnabled: {
+      type: Boolean,
+      required: true,
+    },
   },
 
-  emits: ['close'],
+  emits: [
+    "close",
+    "toggle-play",
+    "next-track",
+    "previous-track",
+    "select-track",
+  ],
 
   data() {
     return {
-      currentTrack: 0,
-      isPlaying: false,
-    }
+      previouslyFocusedElement: null,
+    };
   },
 
   computed: {
-    musicTracks() {
-      return MUSIC_TRACKS.default
+    currentTrack() {
+      return this.tracks[this.currentTrackIndex] ?? null;
     },
+  },
+
+  watch: {
+    isOpen(isOpen) {
+      if (isOpen) {
+        this.openModal();
+      } else {
+        this.restoreFocus();
+      }
+    },
+  },
+
+  mounted() {
+    if (this.isOpen) {
+      this.openModal();
+    }
+  },
+
+  beforeUnmount() {
+    this.restoreFocus();
   },
 
   methods: {
-    togglePlayPause() {
-      this.isPlaying = !this.isPlaying
+    async openModal() {
+      this.previouslyFocusedElement = document.activeElement;
+
+      await nextTick();
+
+      this.$refs.closeButton?.focus();
     },
 
-    nextTrack() {
-      if (this.currentTrack < this.musicTracks.length - 1) {
-        this.currentTrack++
+    restoreFocus() {
+      const element = this.previouslyFocusedElement;
+
+      if (element?.isConnected) {
+        element.focus();
       }
+
+      this.previouslyFocusedElement = null;
     },
 
-    previousTrack() {
-      if (this.currentTrack > 0) {
-        this.currentTrack--
+    handleKeydown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        this.$emit("close");
+        return;
       }
-    },
 
-    selectTrack(index) {
-      this.currentTrack = index
-      this.isPlaying = true
-    },
+      if (event.key !== "Tab") {
+        return;
+      }
 
-    closeModal() {
-      this.$emit('close')
+      const focusableElements = this.$refs.dialog?.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+
+      if (!focusableElements?.length) {
+        event.preventDefault();
+        this.$refs.dialog?.focus();
+        return;
+      }
+
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+
+      if (event.shiftKey && document.activeElement === firstElement) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (!event.shiftKey && document.activeElement === lastElement) {
+        event.preventDefault();
+        firstElement.focus();
+      }
     },
   },
-}
+};
 </script>
 
 <style scoped>
 .music-modal {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  inset: 0;
   z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.5);
 }
 
 .music-modal-container {
-  background: white;
-  border-radius: 16px;
   width: 90%;
   max-width: 500px;
   max-height: 80vh;
   overflow-y: auto;
   padding: 24px;
+  background: white;
+  border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
 .music-modal-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  margin-bottom: 16px;
   padding-bottom: 16px;
   border-bottom: 1px solid #eee;
 }
 
+.music-modal-header h2 {
+  margin: 0;
+}
+
 .music-modal-close-button {
-  background: none;
   border: none;
+  background: none;
   color: #666;
   font-size: 1.5rem;
   cursor: pointer;
 }
 
+.current-track {
+  margin: 12px 0;
+  color: #8275a9;
+  font-weight: 700;
+  text-align: center;
+}
+
 .music-controls {
   display: flex;
-  gap: 12px;
-  margin: 20px 0;
   justify-content: center;
+  gap: 16px;
+  margin: 20px 0;
 }
 
 .music-control-button {
-  background: none;
-  border: 1px solid #ddd;
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #666;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  background: white;
   cursor: pointer;
-  font-size: 1rem;
-  transition: background 0.2s ease, color 0.2s ease;
 }
 
-.music-control-button:hover {
-  background: #f5f5f5;
-  color: #333;
-}
-
-.music-control-button:focus-visible {
-  outline: 2px solid #9383b5;
-  outline-offset: 2px;
-}
-
-.music-control-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.play-button {
+  width: 50px;
+  height: 50px;
+  background: #8275a9;
+  color: white;
 }
 
 .music-track-list {
   max-height: 300px;
   overflow-y: auto;
+  padding: 0;
+  list-style: none;
 }
 
 .music-track-item {
-  padding: 8px 12px;
   margin: 4px 0;
   border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.9rem;
   transition: background 0.2s ease;
-}
-
-.music-track-item:hover {
-  background: #f5f5f5;
 }
 
 .music-track-item-selected {
@@ -216,21 +301,35 @@ export default {
   color: white;
 }
 
+.music-track-button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.music-track-item:not(.music-track-item-selected):hover {
+  background: #f5f5f5;
+}
+
+.music-control-button:focus-visible,
+.music-track-button:focus-visible,
+.music-modal-close-button:focus-visible {
+  outline: 2px solid #9383b5;
+  outline-offset: 2px;
+}
+
 @media (max-width: 480px) {
   .music-modal-container {
-    margin: 10px;
-    width: calc(100% - 20px);
-    max-width: none;
-  }
-
-  .music-controls {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .music-control-button {
-    width: 36px;
-    height: 36px;
+    width: 100%;
+    padding: 20px;
   }
 }
 </style>
