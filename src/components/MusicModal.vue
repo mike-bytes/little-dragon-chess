@@ -11,7 +11,7 @@
       @keydown="handleKeydown"
     >
       <div class="music-modal-header">
-        <h2 id="music-modal-title">Music</h2>
+        <h2 id="music-modal-title">Dragon’s Den Radio</h2>
 
         <button
           ref="closeButton"
@@ -45,7 +45,10 @@
             :aria-label="musicEnabled ? 'Pause music' : 'Play music'"
             @click="$emit('toggle-play')"
           >
-            {{ musicEnabled ? "▐▐" : "▶" }}
+            <span :class="musicEnabled ? 'pause-icon' : 'play-icon'">
+              {{ musicEnabled ? "⏸" : "▶" }}
+            </span>
+            <!-- {{ musicEnabled ? "▐▐" : "▶" }} -->
           </button>
 
           <button
@@ -274,13 +277,18 @@ export default {
   border-radius: 50%;
   background: white;
   cursor: pointer;
+  font-size: 1.5rem;
 }
 
 .play-button {
-  width: 50px;
-  height: 50px;
+  width: 60px;
+  height: 60px;
   background: #8275a9;
   color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .music-track-list {

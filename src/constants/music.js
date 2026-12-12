@@ -36,7 +36,7 @@ export const MUSIC_TRACKS = {
       file: "christmas/checkmate-cinnamon2.mp3",
     },
     {
-      title: "Little Dragons: Check and Cheer",
+      title: "Little Dragons, Check and Cheer",
       file: "christmas/little-dragons-check-and-cheer1.mp3",
     },
     {
@@ -44,7 +44,7 @@ export const MUSIC_TRACKS = {
       file: "christmas/christmas-little-dragons2.mp3",
     },
     {
-      title: "Little Dragons: Check and Cheer 2",
+      title: "Little Dragons, Check and Cheer 2",
       file: "christmas/little-dragons-check-and-cheer2.mp3",
     },
     {
