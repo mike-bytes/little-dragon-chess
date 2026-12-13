@@ -21,12 +21,12 @@ export class PuzzleCompletionService {
     const currentPuzzle = this.session.state.currentPuzzle;
 
     if (!currentPuzzle) {
-      throw new Error('There is no active puzzle');
+      throw new Error("There is no active puzzle");
     }
 
     const selectedTheme = this.getSelectedTheme(currentPuzzle);
 
-    if (selectedTheme) {
+    if (this.session.state.ratingEligible && selectedTheme) {
       this.puzzleRatings.recordPuzzleResult({
         theme: selectedTheme,
         puzzleRating: currentPuzzle.rating,
@@ -38,24 +38,27 @@ export class PuzzleCompletionService {
 
     return {
       selectedTheme,
+      ratingRecorded:
+        this.session.state.ratingEligible && Boolean(selectedTheme),
       puzzleRatings: this.puzzleRatings.state,
     };
   }
 
   completePuzzle() {
     if (!this.session.state.currentPuzzle) {
-      throw new Error('There is no active puzzle');
+      throw new Error("There is no active puzzle");
     }
 
     const currentPuzzle = this.session.state.currentPuzzle;
     const previousLevel = this.dragonProfile.state.level;
     const hadIncorrectMove = this.session.state.currentPuzzleHadIncorrectMove;
+    const ratingEligible = this.session.state.ratingEligible;
 
     const selectedTheme = this.getSelectedTheme(currentPuzzle);
 
-    // Only clean completions need their rating recorded here.
     // Incorrect results were already recorded on the first mistake.
-    if (!hadIncorrectMove && selectedTheme) {
+    // Clean results are recorded here only when the puzzle is rating-eligible.
+    if (!hadIncorrectMove && ratingEligible && selectedTheme) {
       this.puzzleRatings.recordPuzzleResult({
         theme: selectedTheme,
         puzzleRating: currentPuzzle.rating,
@@ -80,6 +83,8 @@ export class PuzzleCompletionService {
 
     return {
       hadIncorrectMove,
+      ratingRecorded:
+        !hadIncorrectMove && ratingEligible && Boolean(selectedTheme),
       lessonCompleted: !hadIncorrectMove && this.session.state.completed,
       levelChanged: previousLevel !== this.dragonProfile.state.level,
       puzzleRating: currentPuzzle.rating,

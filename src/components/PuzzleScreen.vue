@@ -65,7 +65,7 @@
         </div>
       </section>
 
-      <!-- Lesson card or completion action -->
+      <!-- Lesson card and puzzle actions -->
       <div class="bottom-action">
         <LessonCard
           v-if="lesson && completedCount < puzzlesToComplete"
@@ -106,6 +106,14 @@
             </div>
 
             <button
+              type="button"
+              class="professor-button"
+              @click="$emit('open-professor')"
+            >
+              Classroom
+            </button>
+
+            <button
               v-if="puzzleCompleted"
               type="button"
               class="button button-primary next-puzzle-button"
@@ -114,7 +122,7 @@
               Next puzzle →
             </button>
 
-            <button
+            <!-- <button
               v-else
               type="button"
               class="lesson-info-button"
@@ -122,18 +130,32 @@
               title="Return to lesson tutorial"
               @click="$emit('return-to-tutorial')"
             >
-              <span aria-hidden="true">Lesson <span class="lesson-arrow">→</span></span>
-            </button>
+              <span aria-hidden="true">
+                Lesson <span class="lesson-arrow">→</span>
+              </span>
+            </button> -->
           </div>
         </LessonCard>
 
-        <button
+        <div
           v-else-if="completedCount >= puzzlesToComplete"
-          class="button button-primary dragonland-button"
-          @click="$emit('back')"
+          class="completion-actions"
         >
-          ← Back to Dragonland
-        </button>
+          <button
+            type="button"
+            class="professor-button"
+            @click="$emit('open-professor')"
+          >
+            Classroom
+          </button>
+
+          <button
+            class="button button-primary dragonland-button"
+            @click="$emit('back')"
+          >
+            ← Back to Dragonland
+          </button>
+        </div>
       </div>
     </template>
 
@@ -239,6 +261,7 @@ export default {
     "back",
     "open-dragon-profile",
     "return-to-tutorial",
+    "open-professor",
   ],
 
   methods: {
@@ -323,6 +346,35 @@ export default {
 
 .lesson-arrow {
   font-size: 1rem;
+}
+
+.professor-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid #d8cbea;
+  border-radius: 20px;
+  background: #f1ebf8;
+  color: #70568e;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.professor-button:hover {
+  background: #e8def3;
+  border-color: #c5b2dc;
+}
+
+.professor-button:focus-visible {
+  outline: 3px solid #70538f;
+  outline-offset: 3px;
 }
 
 .lesson-heading {
@@ -449,7 +501,7 @@ export default {
   overflow: hidden;
 }
 
-/* Bottom lesson card / completion action */
+/* Bottom lesson card / completion actions */
 .bottom-action {
   display: flex;
   justify-content: center;
@@ -464,6 +516,14 @@ export default {
 .next-puzzle-button {
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.completion-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .dragonland-button {
@@ -528,7 +588,8 @@ export default {
     font-size: 0.88rem;
   }
 
-  .lesson-info-button {
+  .lesson-info-button,
+  .professor-button {
     min-height: 32px;
     padding: 0 11px;
     font-size: 0.75rem;
@@ -565,11 +626,12 @@ export default {
     font-size: 0.8rem;
   }
 
-  .lesson-info-button {
+  .lesson-info-button,
+  .professor-button {
     min-height: 30px;
-    padding: 0 10px;
+    padding: 0 9px;
     gap: 4px;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     border-radius: 16px;
   }
 

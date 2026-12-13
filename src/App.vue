@@ -14,6 +14,7 @@
       @back="handleBack"
       @open-profile="openDragonProfile"
     />
+
     <main class="main-content">
       <DragonIntroduction
         v-if="currentScreen === 'dragon-introduction'"
@@ -35,6 +36,14 @@
         :example="selectedLessonExample"
         :progress="selectedLessonProgress"
         @start="startSelectedLesson"
+      />
+
+      <ProfessorLesson
+        v-if="currentScreen === 'professor' && puzzle"
+        :puzzle="puzzle"
+        @exit="returnToPuzzle"
+        @start-puzzles="returnToPuzzle"
+        @solution-viewed="handleProfessorSolutionViewed"
       />
 
       <ProfileScreen
@@ -87,6 +96,7 @@
         @back="currentScreen = 'dragonland'"
         @open-dragon-profile="openDragonProfile"
         @return-to-tutorial="returnToTutorial"
+        @open-professor="openProfessorMode"
       />
     </main>
   </div>
@@ -101,6 +111,7 @@ import ProfileScreen from "./components/ProfileScreen.vue";
 import LessonScreen from "./components/lessons/LessonScreen.vue";
 import PuzzleScreen from "./components/PuzzleScreen.vue";
 import DragonlandScreen from "./components/DragonlandScreen.vue";
+import ProfessorLesson from "./components/professor/ProfessorLesson.vue";
 
 import { PuzzleEngine } from "./services/puzzleEngine";
 import { PuzzleSessionService } from "./services/puzzleSessionService";
@@ -125,6 +136,7 @@ export default {
     LessonScreen,
     PuzzleScreen,
     DragonlandScreen,
+    ProfessorLesson,
   },
 
   data() {
@@ -211,6 +223,7 @@ export default {
 
       return this.puzzleSolvingSide === "w" ? "White to play" : "Black to play";
     },
+
     musicTracks() {
       return MUSIC_TRACKS[this.isChristmasTheme ? "christmas" : "default"];
     },
@@ -246,6 +259,7 @@ export default {
         }
       )
     );
+
     this.music.setTheme(this.isChristmasTheme, false);
 
     this.session = markRaw(new PuzzleSessionService());
@@ -267,6 +281,7 @@ export default {
       "dragonland",
       "overview",
       "puzzle",
+      "professor",
       "dragon-profile",
     ]);
 
@@ -290,6 +305,10 @@ export default {
 
     if (this.currentScreen === "puzzle" && !this.puzzle) {
       this.currentScreen = "dragonland";
+    }
+
+    if (this.currentScreen === "professor" && !this.puzzle) {
+      this.currentScreen = this.currentLesson ? "puzzle" : "dragonland";
     }
 
     if (this.currentScreen === "overview" && !this.selectedLesson) {
@@ -524,6 +543,31 @@ export default {
       await this.fetchPuzzle();
     },
 
+    openProfessorMode() {
+      if (!this.puzzle || this.loading) return;
+
+      this.currentScreen = "professor";
+      this.setCompanionState("curious");
+    },
+
+    handleProfessorSolutionViewed() {
+      const changed = this.session.markCurrentPuzzleRatingIneligible();
+
+      if (changed) {
+        this.saveActivePuzzle();
+      }
+    },
+
+    returnToPuzzle() {
+      if (!this.puzzle) {
+        this.currentScreen = this.selectedLesson ? "overview" : "dragonland";
+        return;
+      }
+
+      this.currentScreen = "puzzle";
+      this.setCompanionState("curious");
+    },
+
     completeCurrentPuzzle() {
       if (!this.engine?.state.completed) return;
       if (!this.session.state.currentPuzzle) return;
@@ -665,6 +709,11 @@ export default {
     handleBack() {
       if (this.currentScreen === "dragon-profile") {
         this.handleDragonProfileBack();
+        return;
+      }
+
+      if (this.currentScreen === "professor") {
+        this.returnToPuzzle();
         return;
       }
 

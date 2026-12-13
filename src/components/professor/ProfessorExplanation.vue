@@ -1,0 +1,308 @@
+<template>
+  <section
+    class="professor-explanation"
+    aria-live="polite"
+  >
+    <div class="teacher-area">
+      <div class="teacher-character">
+        <img
+          class="professor-image"
+          :src="TEACHER_BOOK"
+          alt="Professor Puff holding his teaching book"
+        >
+        <strong>Professor Puff</strong>
+      </div>
+
+      <div class="teacher-speech">
+        <template v-if="currentStep === 0">
+          <h3>Ready, young adventurer?</h3>
+          <p>
+            Look for checks, captures, and threats. Let's solve this together!
+          </p>
+        </template>
+
+        <template v-else-if="currentMove">
+          <h3>
+            Move {{ currentStep }} of {{ totalSteps }}: {{ currentMove.san }}
+          </h3>
+          <p>
+            {{ currentMove.isPlayerMove ? "Your side" : "The opponent" }}
+            plays <strong>{{ currentMove.san }}</strong>.
+          </p>
+          <div class="teaching-note">
+            <p>{{ moveExplanation }}</p>
+          </div>
+        </template>
+
+        <template v-else-if="isComplete">
+          <h3>Brilliant work!</h3>
+          <p>You've reached the end. Keep practising your chess skills!</p>
+        </template>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script>
+import { Chess } from "chess.js";
+import { TEACHER_BOOK } from "@/constants/teacher";
+
+export default {
+  name: "ProfessorExplanation",
+
+  props: {
+    puzzle: {
+      type: Object,
+      default: null,
+    },
+    currentStep: {
+      type: Number,
+      required: true,
+    },
+    totalSteps: {
+      type: Number,
+      required: true,
+    },
+    currentMove: {
+      type: Object,
+      default: null,
+    },
+    isComplete: {
+      type: Boolean,
+      default: false,
+    },
+  },
+
+  data() {
+    return {
+      TEACHER_BOOK,
+    };
+  },
+
+  computed: {
+    moveExplanation() {
+      if (!this.currentMove || !this.puzzle?.fen) {
+        return "Let's study the position together.";
+      }
+
+      try {
+        const game = new Chess(this.puzzle.fen);
+        const solution = this.puzzle.solution || [];
+
+        // Reconstruct the position before the current move.
+        for (let i = 0; i < this.currentStep - 1; i += 1) {
+          const uci = solution[i];
+
+          if (!uci || uci.length < 4) {
+            return "Let's study the position together.";
+          }
+
+          const previousMove = game.move({
+            from: uci.slice(0, 2),
+            to: uci.slice(2, 4),
+            promotion: uci[4],
+          });
+
+          if (!previousMove) {
+            return "Let's study the position together.";
+          }
+        }
+
+        const uci = this.currentMove.uci;
+
+        if (!uci || uci.length < 4) {
+          return "Let's study the position together.";
+        }
+
+        const move = game.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci[4],
+        });
+
+        if (!move) {
+          return "Let's study the position together.";
+        }
+
+        if (game.isCheckmate()) {
+          return "Checkmate! The game is over.";
+        }
+
+        if (game.isCheck()) {
+          return "Check! The king is under attack.";
+        }
+
+        if (move.isCapture()) {
+          return `Capture! You take a ${this.pieceName(move.captured)}.`;
+        }
+
+        if (move.isPromotion()) {
+          return `Promotion! Your pawn becomes a ${this.pieceName(
+            move.promotion
+          )}.`;
+        }
+
+        if (move.isKingsideCastle() || move.isQueensideCastle()) {
+          return "Castling! Move your king to safety.";
+        }
+
+        if (!this.currentMove.isPlayerMove) {
+          return "The opponent responds. What's your next idea?";
+        }
+
+        if (move.piece === "p") {
+          return "A pawn move! Control important squares.";
+        }
+
+        return `Your ${this.pieceName(move.piece)} moves to ${
+          move.to
+        }. Look for new threats!`;
+      } catch {
+        return "Let's study the position together.";
+      }
+    },
+  },
+
+  methods: {
+    pieceName(piece) {
+      const names = {
+        p: "pawn",
+        n: "knight",
+        b: "bishop",
+        r: "rook",
+        q: "queen",
+        k: "king",
+      };
+
+      return names[piece] || "piece";
+    },
+  },
+};
+</script>
+
+<style scoped>
+.professor-explanation {
+  width: 100%;
+  min-width: 0;
+}
+
+.teacher-area {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+}
+
+.teacher-character {
+  display: flex;
+  flex: 0 0 170px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #58764f;
+}
+
+.professor-image {
+  display: block;
+  width: 150px;
+  height: 150px;
+  margin-bottom: 12px;
+  object-fit: contain;
+}
+
+.teacher-character strong {
+  font-size: 1rem;
+}
+
+.professor-role {
+  margin-top: 4px;
+  color: #78916f;
+  font-size: 0.8rem;
+}
+
+.teacher-speech {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 20px 24px;
+  border: 1px solid #dce8d7;
+  border-radius: 18px;
+  background: #edf4e9;
+  color: #58764f;
+}
+
+.teacher-speech::before {
+  position: absolute;
+  top: 32px;
+  left: -10px;
+  width: 18px;
+  height: 18px;
+  border-bottom: 1px solid #dce8d7;
+  border-left: 1px solid #dce8d7;
+  background: #edf4e9;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.teacher-speech h3 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+
+.teacher-speech p {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.move-detail {
+  font-weight: 700;
+}
+
+.teaching-note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-left: 3px solid #91ad82;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.teaching-note strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+}
+
+.teaching-note p {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .teacher-area {
+    gap: 12px;
+  }
+
+  .teacher-character {
+    flex: 0 0 110px;
+  }
+
+  .professor-image {
+    width: 100px;
+    height: 100px;
+  }
+
+  .teacher-speech {
+    padding: 14px;
+  }
+
+  .teacher-speech h3 {
+    font-size: 1rem;
+  }
+
+  .teacher-speech p {
+    font-size: 0.82rem;
+  }
+}
+</style>

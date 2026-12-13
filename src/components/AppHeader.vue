@@ -43,7 +43,7 @@
           >
           <span class="dragon-profile-info">
             <strong>{{ profile.name || "My Little Dragon" }}</strong>
-            <small>{{ currentStage.name }} · 🍪 {{ profile.snacks }}</small>
+            <small>🍪 {{ profile.snacks }}</small>
           </span>
         </button>
       </div>
