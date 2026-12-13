@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Little Dragon Chess - Turnstile Test</title>
+    <script
+      src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+      async
+      defer
+    ></script>
+  </head>
+  <body>
+    <h2>Turnstile Verification Test</h2>
+
+    <div
+      class="cf-turnstile"
+      data-sitekey="0x4AAAAAAGt21_9YAw6Bmjc0"
+      data-callback="onTurnstileSuccess"
+      data-error-callback="onTurnstileError"
+    ></div>
+
+    <p id="status">Complete the security check.</p>
+
+    <button id="testButton" disabled onclick="testWorker()">Test Worker</button>
+
+    <pre id="result"></pre>
+
+    <script>
+      let turnstileToken = null;
+
+      function onTurnstileSuccess(token) {
+        turnstileToken = token;
+        document.getElementById("status").textContent =
+          "Verification successful. You can test the Worker.";
+        document.getElementById("testButton").disabled = false;
+      }
+
+      function onTurnstileError() {
+        document.getElementById("status").textContent =
+          "Turnstile verification failed. Please try again.";
+      }
+
+      async function testWorker() {
+        const result = document.getElementById("result");
+        const button = document.getElementById("testButton");
+
+        button.disabled = true;
+        result.textContent = "Testing Worker...";
+
+        try {
+          const response = await fetch(
+            "https://little-dragon-api.littledragonchess.workers.dev/",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                solution: ["e2e4", "e7e5"],
+                theme: "Opening development",
+                turnstileToken,
+              }),
+            }
+          );
+
+          const data = await response.json();
+
+          result.textContent =
+            "HTTP " + response.status + "\n\n" + JSON.stringify(data, null, 2);
+        } catch (error) {
+          result.textContent = "Request failed: " + error.message;
+        }
+      }
+    </script>
+  </body>
+</html>
