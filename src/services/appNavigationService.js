@@ -1,4 +1,4 @@
-const NAVIGATION_STORAGE_KEY = 'chess-puzzle-trainer-navigation';
+const NAVIGATION_STORAGE_KEY = "chess-puzzle-trainer-navigation";
 
 export class AppNavigationService {
   constructor(lessons, validScreens, getStorage = () => localStorage) {
@@ -50,7 +50,7 @@ export class AppNavigationService {
       ? this.lessons.find((lesson) => lesson.id === savedState.selectedLessonId)
       : null;
 
-    if (savedState.currentScreen === 'overview' && !selectedLesson) {
+    if (savedState.currentScreen === "overview" && !selectedLesson) {
       return null;
     }
 
@@ -61,12 +61,12 @@ export class AppNavigationService {
         savedState.profileReturnScreen
       )
         ? savedState.profileReturnScreen
-        : 'puzzle',
+        : "dragonland",
       tutorialReturnScreen: this.validScreens.includes(
         savedState.tutorialReturnScreen
       )
         ? savedState.tutorialReturnScreen
-        : 'dragonland',
+        : "dragonland",
     };
   }
 }

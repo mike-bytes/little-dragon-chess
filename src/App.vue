@@ -53,14 +53,14 @@
         :theme-ratings="
           puzzleRatingState
             ? Object.entries(puzzleRatingState.themes).map(
-              ([theme, rating]) => ({
-                theme,
-                rating: rating.rating,
-                highestRating: rating.highestRating,
-                highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
-                puzzlesPlayed: rating.puzzlesPlayed,
-              })
-            )
+                ([theme, rating]) => ({
+                  theme,
+                  rating: rating.rating,
+                  highestRating: rating.highestRating,
+                  highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
+                  puzzlesPlayed: rating.puzzlesPlayed,
+                })
+              )
             : []
         "
         @back="handleDragonProfileBack"
@@ -431,7 +431,32 @@ export default {
     },
 
     handleDragonProfileBack() {
-      this.currentScreen = this.profileReturnScreen || "dragonland";
+      const destination = this.profileReturnScreen;
+
+      const isValidDestination =
+        this.navigation.validScreens.includes(destination) &&
+        destination !== "dragon-profile" &&
+        destination !== "dragon-introduction";
+
+      if (!isValidDestination) {
+        this.currentScreen = "dragonland";
+        return;
+      }
+
+      if (destination === "overview" && !this.selectedLesson) {
+        this.currentScreen = "dragonland";
+        return;
+      }
+
+      if (
+        (destination === "puzzle" || destination === "professor") &&
+        (!this.puzzle || !this.engine)
+      ) {
+        this.currentScreen = "dragonland";
+        return;
+      }
+
+      this.currentScreen = destination;
     },
 
     handleDragonRename(name) {
