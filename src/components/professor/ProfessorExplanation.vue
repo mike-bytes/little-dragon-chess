@@ -16,9 +16,7 @@
       <div class="teacher-speech">
         <template v-if="currentStep === 0">
           <h3>Ready, young adventurer?</h3>
-          <p>
-            Look for checks, captures, and threats. Let's solve this together!
-          </p>
+          <p>{{ lessonIntroduction }}</p>
         </template>
 
         <template v-else-if="currentMove">
@@ -30,13 +28,18 @@
             plays <strong>{{ currentMove.san }}</strong>.
           </p>
           <div class="teaching-note">
-            <p>{{ moveExplanation }}</p>
+            <p>{{ displayedMoveExplanation }}</p>
           </div>
         </template>
 
         <template v-else-if="isComplete">
           <h3>Brilliant work!</h3>
-          <p>You've reached the end. Keep practising your chess skills!</p>
+          <p>
+            {{
+              aiLesson?.conclusion ||
+                "You've reached the end. Keep practising your chess skills!"
+            }}
+          </p>
         </template>
       </div>
     </div>
@@ -71,6 +74,14 @@ export default {
       type: Boolean,
       default: false,
     },
+    aiLesson: {
+      type: Object,
+      default: null,
+    },
+    lessonIntroduction: {
+      type: String,
+      required: true,
+    },
   },
 
   data() {
@@ -80,6 +91,22 @@ export default {
   },
 
   computed: {
+    displayedMoveExplanation() {
+      const aiMove = this.aiLesson?.moves?.[this.currentStep - 1];
+
+      if (
+        aiMove &&
+        this.currentMove &&
+        aiMove.uci === this.currentMove.uci &&
+        typeof aiMove.spokenText === "string" &&
+        aiMove.spokenText.trim()
+      ) {
+        return aiMove.spokenText;
+      }
+
+      return this.moveExplanation;
+    },
+
     moveExplanation() {
       if (!this.currentMove || !this.puzzle?.fen) {
         return "Let's study the position together.";

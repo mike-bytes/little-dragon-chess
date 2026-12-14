@@ -1,0 +1,76 @@
+const WORKER_URL = "https://little-dragon-api.littledragonchess.workers.dev/";
+
+function validateLesson(lesson, solution) {
+  if (
+    !lesson ||
+    typeof lesson.conclusion !== "string" ||
+    !lesson.conclusion.trim() ||
+    !Array.isArray(lesson.moves) ||
+    lesson.moves.length !== solution.length
+  ) {
+    throw new Error("The AI returned an incomplete lesson.");
+  }
+
+  for (let index = 0; index < solution.length; index += 1) {
+    const move = lesson.moves[index];
+
+    if (
+      !move ||
+      move.uci !== solution[index] ||
+      typeof move.spokenText !== "string" ||
+      !move.spokenText.trim()
+    ) {
+      throw new Error("The AI lesson did not match the puzzle solution.");
+    }
+  }
+
+  return lesson;
+}
+
+export async function generateProfessorLesson(puzzle, primaryTheme, signal) {
+  if (
+    !puzzle ||
+    typeof puzzle.fen !== "string" ||
+    !Array.isArray(puzzle.solution) ||
+    puzzle.solution.length === 0
+  ) {
+    throw new Error("The puzzle data is incomplete.");
+  }
+
+  if (typeof primaryTheme !== "string" || !primaryTheme.trim()) {
+    throw new Error("The lesson theme is missing.");
+  }
+
+  if (signal?.aborted) {
+    throw new DOMException("The request was cancelled.", "AbortError");
+  }
+
+  const response = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      fen: puzzle.fen,
+      solution: puzzle.solution,
+      primaryTheme: primaryTheme.trim(),
+    }),
+    signal,
+  });
+
+  let result;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The AI service returned an unreadable response.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      result?.error || "The AI service could not generate the lesson."
+    );
+  }
+
+  return validateLesson(result, puzzle.solution);
+}

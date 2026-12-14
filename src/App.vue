@@ -41,6 +41,8 @@
       <ProfessorLesson
         v-if="currentScreen === 'professor' && puzzle"
         :puzzle="puzzle"
+        :primary-theme="currentLessonTheme"
+        :lesson-introduction="currentLessonIntroduction"
         @exit="returnToPuzzle"
         @start-puzzles="returnToPuzzle"
         @solution-viewed="handleProfessorSolutionViewed"
@@ -53,14 +55,14 @@
         :theme-ratings="
           puzzleRatingState
             ? Object.entries(puzzleRatingState.themes).map(
-                ([theme, rating]) => ({
-                  theme,
-                  rating: rating.rating,
-                  highestRating: rating.highestRating,
-                  highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
-                  puzzlesPlayed: rating.puzzlesPlayed,
-                })
-              )
+              ([theme, rating]) => ({
+                theme,
+                rating: rating.rating,
+                highestRating: rating.highestRating,
+                highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
+                puzzlesPlayed: rating.puzzlesPlayed,
+              })
+            )
             : []
         "
         @back="handleDragonProfileBack"
@@ -199,6 +201,23 @@ export default {
       if (!this.currentLesson) return null;
 
       return this.lessonProgress.getLessonProgress(this.currentLesson.id);
+    },
+
+    currentLessonMetadata() {
+      return (
+        LESSONS.find((lesson) => lesson.id === this.currentLesson?.id) ?? null
+      );
+    },
+
+    currentLessonTheme() {
+      return this.currentLessonMetadata?.title ?? "Chess tactics";
+    },
+
+    currentLessonIntroduction() {
+      return (
+        this.currentLessonMetadata?.professorIntroduction ??
+        "Let's explore this chess position together. Look carefully for checks, captures, and threats!"
+      );
     },
 
     nextAvailableLessonId() {

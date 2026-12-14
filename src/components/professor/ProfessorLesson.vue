@@ -8,32 +8,55 @@
       {{ error }}
     </div>
 
-    <div
-      v-else
-      class="lesson-content"
-    >
-      <ProfessorBoard
-        :fen="currentFen"
-        :orientation="orientation"
-      />
+    <template v-else>
+      <div
+        v-if="aiStatus === 'loading'"
+        class="ai-status"
+        role="status"
+        aria-live="polite"
+      >
+        <span
+          class="thinking-spinner"
+          aria-hidden="true"
+        />
+        <span>Professor Puff is thinking...</span>
+      </div>
 
-      <ProfessorExplanation
-        :puzzle="puzzle"
-        :current-step="currentStep"
-        :total-steps="moves.length"
-        :current-move="currentMove"
-        :is-complete="isComplete"
-      />
+      <p
+        v-else-if="aiStatus === 'fallback'"
+        class="ai-fallback"
+        role="status"
+      >
+        Dragon AI explanations aren't available right now. Professor Puff will
+        use the classroom notes instead.
+      </p>
 
-      <ProfessorControls
-        :current-step="currentStep"
-        :total-steps="moves.length"
-        :is-complete="isComplete"
-        @previous="previousMove"
-        @next="nextMove"
-        @restart="restart"
-      />
-    </div>
+      <div class="lesson-content">
+        <ProfessorBoard
+          :fen="currentFen"
+          :orientation="orientation"
+        />
+
+        <ProfessorExplanation
+          :puzzle="puzzle"
+          :current-step="currentStep"
+          :total-steps="moves.length"
+          :current-move="currentMove"
+          :is-complete="isComplete"
+          :ai-lesson="aiLesson"
+          :lesson-introduction="lessonIntroduction"
+        />
+
+        <ProfessorControls
+          :current-step="currentStep"
+          :total-steps="moves.length"
+          :is-complete="isComplete"
+          @previous="previousMove"
+          @next="nextMove"
+          @restart="restart"
+        />
+      </div>
+    </template>
   </section>
 </template>
 
@@ -43,6 +66,7 @@ import { Chess } from "chess.js";
 import ProfessorBoard from "./ProfessorBoard.vue";
 import ProfessorExplanation from "./ProfessorExplanation.vue";
 import ProfessorControls from "./ProfessorControls.vue";
+import { generateProfessorLesson } from "../../services/professorAiService.js";
 
 export default {
   name: "ProfessorLesson",
@@ -62,6 +86,14 @@ export default {
       type: Boolean,
       default: true,
     },
+    primaryTheme: {
+      type: String,
+      required: true,
+    },
+    lessonIntroduction: {
+      type: String,
+      required: true,
+    },
   },
 
   emits: ["exit", "start-puzzles", "solution-viewed"],
@@ -72,6 +104,9 @@ export default {
       positions: [],
       moves: [],
       error: null,
+      aiLesson: null,
+      aiStatus: "loading",
+      aiRequestController: null,
     };
   },
 
@@ -94,12 +129,26 @@ export default {
   },
 
   watch: {
-    puzzle: {
-      immediate: true,
-      handler() {
-        this.prepareLesson();
-      },
+    puzzle() {
+      this.prepareLesson();
+      this.requestAiLesson();
     },
+
+    primaryTheme() {
+      this.requestAiLesson();
+    },
+  },
+
+  created() {
+    this.prepareLesson();
+  },
+
+  mounted() {
+    this.requestAiLesson();
+  },
+
+  beforeUnmount() {
+    this.aiRequestController?.abort();
   },
 
   methods: {
@@ -108,6 +157,7 @@ export default {
       this.positions = [];
       this.moves = [];
       this.error = null;
+      this.aiLesson = null;
 
       if (
         !this.puzzle ||
@@ -159,6 +209,51 @@ export default {
       }
     },
 
+    async requestAiLesson() {
+      this.aiRequestController?.abort();
+      this.aiLesson = null;
+
+      if (this.error) {
+        this.aiStatus = "fallback";
+        return;
+      }
+
+      this.aiStatus = "loading";
+      this.aiRequestController = new AbortController();
+      const controller = this.aiRequestController;
+      const requestedPuzzle = this.puzzle;
+      const requestedTheme = this.primaryTheme;
+
+      await this.$nextTick();
+
+      try {
+        const lesson = await generateProfessorLesson(
+          requestedPuzzle,
+          requestedTheme,
+          controller.signal
+        );
+
+        if (
+          controller.signal.aborted ||
+          requestedPuzzle !== this.puzzle ||
+          requestedTheme !== this.primaryTheme
+        ) {
+          return;
+        }
+
+        this.aiLesson = lesson;
+        this.aiStatus = "ready";
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        console.warn("Professor AI lesson unavailable:", error);
+        this.aiLesson = null;
+        this.aiStatus = "fallback";
+      }
+    },
+
     previousMove() {
       if (this.currentStep > 0) {
         this.currentStep -= 1;
@@ -201,46 +296,45 @@ export default {
   color: #a33b35;
 }
 
-.lesson-footer {
+.ai-status {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   gap: 10px;
-  margin-top: 18px;
+  margin: 0 0 16px;
+  color: #70568e;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
 }
 
-.primary-button,
-.secondary-button {
-  padding: 9px 18px;
-  border: 0;
-  border-radius: 20px;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 800;
-  cursor: pointer;
+.thinking-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid #e5dcef;
+  border-top-color: #8c76ad;
+  border-radius: 50%;
+  animation: professor-spin 0.8s linear infinite;
 }
 
-.primary-button {
-  background: #9383b5;
-  color: #fff;
+.ai-fallback {
+  margin: 0 0 14px;
+  color: #81788b;
+  font-size: 0.82rem;
+  text-align: center;
 }
 
-.primary-button:hover {
-  background: #7f6fa2;
-}
-
-.secondary-button {
-  background: #eee9f4;
-  color: #625477;
+@keyframes professor-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (max-width: 680px) {
   .lesson-content {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-  }
-
-  .lesson-footer {
-    justify-content: space-between;
   }
 }
 </style>
