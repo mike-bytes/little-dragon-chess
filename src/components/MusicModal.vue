@@ -89,7 +89,7 @@
 </template>
 
 <script>
-import { nextTick } from 'vue';\
+import { nextTick } from 'vue';
 const PAUSE_ICON = '||';
 
 export default {
