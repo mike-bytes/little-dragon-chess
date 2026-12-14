@@ -1,12 +1,19 @@
 <template>
   <section class="professor-lesson">
-    <div v-if="error" class="lesson-error" role="alert">
+    <div
+      v-if="error"
+      class="lesson-error"
+      role="alert"
+    >
       {{ error }}
     </div>
 
     <template v-else>
       <div class="lesson-content">
-        <ProfessorBoard :fen="currentFen" :orientation="orientation" />
+        <ProfessorBoard
+          :fen="currentFen"
+          :orientation="orientation"
+        />
 
         <ProfessorExplanation
           :puzzle="puzzle"
