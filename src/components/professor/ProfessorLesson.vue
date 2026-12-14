@@ -9,28 +9,6 @@
     </div>
 
     <template v-else>
-      <div
-        v-if="aiStatus === 'loading'"
-        class="ai-status"
-        role="status"
-        aria-live="polite"
-      >
-        <span
-          class="thinking-spinner"
-          aria-hidden="true"
-        />
-        <span>Professor Puff is thinking...</span>
-      </div>
-
-      <p
-        v-else-if="aiStatus === 'fallback'"
-        class="ai-fallback"
-        role="status"
-      >
-        Dragon AI explanations aren't available right now. Professor Puff will
-        use the classroom notes instead.
-      </p>
-
       <div class="lesson-content">
         <ProfessorBoard
           :fen="currentFen"
@@ -45,12 +23,6 @@
           :is-complete="isComplete"
           :ai-lesson="aiLesson"
           :lesson-introduction="lessonIntroduction"
-        />
-
-        <ProfessorControls
-          :current-step="currentStep"
-          :total-steps="moves.length"
-          :is-complete="isComplete"
           @previous="previousMove"
           @next="nextMove"
           @restart="restart"
@@ -65,7 +37,6 @@ import { Chess } from "chess.js";
 
 import ProfessorBoard from "./ProfessorBoard.vue";
 import ProfessorExplanation from "./ProfessorExplanation.vue";
-import ProfessorControls from "./ProfessorControls.vue";
 import { generateProfessorLesson } from "../../services/professorAiService.js";
 
 export default {
@@ -74,7 +45,6 @@ export default {
   components: {
     ProfessorBoard,
     ProfessorExplanation,
-    ProfessorControls,
   },
 
   props: {
@@ -334,7 +304,13 @@ export default {
 @media (max-width: 680px) {
   .lesson-content {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 680px) and (max-height: 700px) {
+  .lesson-content {
+    gap: 5px;
   }
 }
 </style>

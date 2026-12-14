@@ -40,4 +40,11 @@ export default {
   width: 100%;
   min-width: 0;
 }
+
+@media (max-width: 680px) {
+  .professor-board {
+    width: min(100%, 78vw, 42vh);
+    margin: 0 auto;
+  }
+}
 </style>

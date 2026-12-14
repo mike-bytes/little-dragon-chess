@@ -11,6 +11,15 @@
           alt="Professor Puff holding his teaching book"
         >
         <strong>Professor Puff</strong>
+
+        <ProfessorControls
+          :current-step="currentStep"
+          :total-steps="totalSteps"
+          :is-complete="isComplete"
+          @previous="$emit('previous')"
+          @next="$emit('next')"
+          @restart="$emit('restart')"
+        />
       </div>
 
       <div class="teacher-speech">
@@ -21,12 +30,9 @@
 
         <template v-else-if="currentMove">
           <h3>
-            Move {{ currentStep }} of {{ totalSteps }}: {{ currentMove.san }}
-          </h3>
-          <p>
             {{ currentMove.isPlayerMove ? "Your side" : "The opponent" }}
             plays <strong>{{ currentMove.san }}</strong>.
-          </p>
+          </h3>
           <div class="teaching-note">
             <p>{{ displayedMoveExplanation }}</p>
           </div>
@@ -49,9 +55,14 @@
 <script>
 import { Chess } from "chess.js";
 import { TEACHER_BOOK } from "@/constants/teacher";
+import ProfessorControls from "./ProfessorControls.vue";
 
 export default {
   name: "ProfessorExplanation",
+
+  components: {
+    ProfessorControls,
+  },
 
   props: {
     puzzle: {
@@ -83,6 +94,8 @@ export default {
       required: true,
     },
   },
+
+  emits: ["previous", "next", "restart"],
 
   data() {
     return {
@@ -116,7 +129,6 @@ export default {
         const game = new Chess(this.puzzle.fen);
         const solution = this.puzzle.solution || [];
 
-        // Reconstruct the position before the current move.
         for (let i = 0; i < this.currentStep - 1; i += 1) {
           const uci = solution[i];
 
@@ -216,7 +228,7 @@ export default {
 .teacher-area {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
   gap: 24px;
   width: 100%;
 }
@@ -226,7 +238,7 @@ export default {
   flex: 0 0 170px;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   text-align: center;
   color: #58764f;
 }
@@ -240,7 +252,8 @@ export default {
 }
 
 .teacher-character strong {
-  font-size: 1rem;
+  margin-bottom: 12px;
+  font-size: 0.8rem;
 }
 
 .professor-role {
@@ -306,30 +319,76 @@ export default {
   margin: 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 680px) {
   .teacher-area {
-    gap: 12px;
+    gap: 10px;
   }
 
   .teacher-character {
-    flex: 0 0 110px;
+    flex: 0 0 88px;
   }
 
   .professor-image {
-    width: 100px;
-    height: 100px;
+    width: 76px;
+    height: 76px;
+    margin-bottom: 5px;
+  }
+
+  .teacher-character strong {
+    margin-bottom: 5px;
+    font-size: 0.68rem;
   }
 
   .teacher-speech {
-    padding: 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
+  .teacher-speech::before {
+    top: 22px;
+    left: -7px;
+    width: 12px;
+    height: 12px;
   }
 
   .teacher-speech h3 {
-    font-size: 1rem;
+    margin-bottom: 5px;
+    font-size: 0.88rem;
   }
 
   .teacher-speech p {
+    margin-bottom: 5px;
+    font-size: 0.76rem;
+    line-height: 1.4;
+  }
+
+  .teaching-note {
+    margin-top: 8px;
+    padding: 7px 9px;
+  }
+}
+
+@media (max-width: 680px) and (max-height: 700px) {
+  .teacher-character {
+    flex-basis: 76px;
+  }
+
+  .professor-image {
+    width: 64px;
+    height: 64px;
+  }
+
+  .teacher-speech {
+    padding: 8px 10px;
+  }
+
+  .teacher-speech h3 {
     font-size: 0.82rem;
+  }
+
+  .teacher-speech p {
+    font-size: 0.72rem;
+    line-height: 1.3;
   }
 }
 </style>

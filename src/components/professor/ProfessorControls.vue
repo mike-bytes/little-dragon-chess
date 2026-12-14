@@ -5,39 +5,81 @@
   >
     <button
       type="button"
-      class="control-button secondary"
+      class="icon-button secondary"
       :disabled="currentStep === 0"
+      aria-label="Previous move"
+      title="Previous move"
       @click="$emit('previous')"
     >
-      ← Previous
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
     </button>
 
-    <span class="step-count">
-      {{ currentStep }} / {{ totalSteps }}
-    </span>
+    <span class="step-count">{{ currentStep }} / {{ totalSteps }}</span>
 
     <button
       v-if="!isComplete"
       type="button"
-      class="control-button primary"
+      class="icon-button primary"
+      aria-label="Next move"
+      title="Next move"
       @click="$emit('next')"
     >
-      Next move →
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 18l6-6-6-6" />
+      </svg>
     </button>
+
     <button
       v-else
       type="button"
-      class="control-button primary"
+      class="icon-button primary"
+      aria-label="Replay lesson"
+      title="Replay lesson"
       @click="$emit('restart')"
     >
-      ↻ Replay
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
     </button>
   </nav>
 </template>
 
 <script>
 export default {
-  name: 'ProfessorControls',
+  name: "ProfessorControls",
 
   props: {
     currentStep: {
@@ -54,52 +96,67 @@ export default {
     },
   },
 
-  emits: ['previous', 'next', 'restart'],
+  emits: ["previous", "next", "restart"],
 };
 </script>
 
 <style scoped>
 .professor-controls {
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
   justify-content: center;
   gap: 14px;
   margin-top: 2px;
 }
 
-.control-button {
-  min-width: 112px;
-  padding: 9px 16px;
+.icon-button {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 0;
-  border-radius: 20px;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 800;
+  border-radius: 50%;
   cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
-.control-button:disabled {
-  opacity: 0.45;
+.icon-button:focus-visible {
+  outline: 3px solid #91ad82;
+  outline-offset: 3px;
+}
+
+.icon-button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
-.control-button.primary {
+.icon-button.primary {
   background: #9383b5;
   color: #fff;
 }
 
-.control-button.primary:hover:not(:disabled) {
+.icon-button.primary:hover:not(:disabled) {
   background: #7f6fa2;
 }
 
-.control-button.secondary {
+.icon-button.secondary {
   background: #eee9f4;
   color: #625477;
 }
 
+.icon-button.secondary:hover:not(:disabled) {
+  background: #e2dbea;
+}
+
 .step-count {
-  min-width: 48px;
+  min-width: 52px;
   color: #81788b;
   font-size: 0.82rem;
   font-weight: 800;
@@ -107,14 +164,26 @@ export default {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 420px) {
+@media (max-width: 680px) {
   .professor-controls {
-    gap: 7px;
+    gap: 8px;
+    margin-top: 4px;
   }
 
-  .control-button {
-    min-width: 0;
-    padding: 9px 12px;
+  .icon-button {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  .icon-button svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .step-count {
+    min-width: 42px;
+    font-size: 0.72rem;
   }
 }
 </style>
