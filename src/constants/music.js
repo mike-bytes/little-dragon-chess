@@ -44,7 +44,7 @@ export const MUSIC_TRACKS = {
       file: 'christmas/santas-dragon-town-visit.mp3',
     },
     {
-      title: 'Little Dragons, Check and Cheer',
+      title: 'Little Dragon Chess Club',
       file: 'christmas/little-dragons-check-and-cheer1.mp3',
     },
     {
@@ -56,7 +56,7 @@ export const MUSIC_TRACKS = {
       file: 'christmas/christmas-little-dragons2.mp3',
     },
     {
-      title: 'Little Dragons, Check and Cheer Remix',
+      title: 'Little Dragon Chess Club Remix',
       file: 'christmas/little-dragons-check-and-cheer2.mp3',
     },
   ],

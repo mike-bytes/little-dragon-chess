@@ -25,6 +25,12 @@
       </div>
 
       <div class="music-modal-body">
+        <img
+          class="music-modal-radio"
+          src="/images/dragon-radio.webp"
+          alt="Cute pastel lavender radio for little dragons who love chess"
+        />
+
         <p class="current-track">
           {{ currentTrack?.title || 'No track selected' }}
         </p>
@@ -90,6 +96,7 @@
 
 <script>
 import { nextTick } from 'vue';
+
 const PAUSE_ICON = '||';
 
 export default {
@@ -252,6 +259,17 @@ export default {
   color: #666;
   font-size: 1.5rem;
   cursor: pointer;
+}
+
+.music-modal-radio {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  margin: 0 auto 16px;
+  border-radius: 12px;
 }
 
 .current-track {
