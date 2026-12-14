@@ -42,7 +42,6 @@ The Worker uses Cloudflare's `CF-Connecting-IP` header to identify the client.
 The Worker currently allows requests from:
 
 - `https://mike-bytes.github.io`
-- `http://localhost:5173` (local development)
 
 Update the `ALLOWED_ORIGINS` array in `src/index.js` if the frontend's domain or local development port changes.
 
