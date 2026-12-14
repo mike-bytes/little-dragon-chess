@@ -42,6 +42,22 @@
           <h3>Brilliant work!</h3>
           <p>{{ displayedConclusion }}</p>
         </template>
+
+        <button
+          v-if="hasAiContent"
+          type="button"
+          class="dragon-ai-toggle"
+          :class="{ active: useAiForCurrentSpeech }"
+          :aria-pressed="useAiForCurrentSpeech"
+          :title="
+            useAiForCurrentSpeech
+              ? 'Switch to the default explanation'
+              : 'Switch to the Dragon AI explanation'
+          "
+          @click="toggleAiExplanation"
+        >
+          Dragon AI
+        </button>
       </div>
     </div>
   </section>
@@ -99,14 +115,46 @@ export default {
   data() {
     return {
       TEACHER_BOOK,
+      showAiExplanation: true,
+      aiAvailableForCurrentSpeech: false,
     };
   },
 
   computed: {
+    speechKey() {
+      return this.isComplete
+        ? "complete"
+        : `${this.currentStep}:${this.currentMove?.uci ?? "intro"}`;
+    },
+
+    useAiForCurrentSpeech() {
+      return this.showAiExplanation && this.aiAvailableForCurrentSpeech;
+    },
+
+    hasAiContent() {
+      if (this.currentMove) {
+        const aiMove = this.aiLesson?.moves?.[this.currentStep - 1];
+
+        return Boolean(
+          aiMove &&
+            aiMove.uci === this.currentMove.uci &&
+            typeof aiMove.spokenText === "string" &&
+            aiMove.spokenText.trim()
+        );
+      }
+
+      return Boolean(
+        this.isComplete &&
+          typeof this.aiLesson?.conclusion === "string" &&
+          this.aiLesson.conclusion.trim()
+      );
+    },
+
     displayedMoveExplanation() {
       const aiMove = this.aiLesson?.moves?.[this.currentStep - 1];
 
       if (
+        this.useAiForCurrentSpeech &&
         aiMove &&
         this.currentMove &&
         aiMove.uci === this.currentMove.uci &&
@@ -121,6 +169,7 @@ export default {
 
     displayedConclusion() {
       if (
+        this.useAiForCurrentSpeech &&
         typeof this.aiLesson?.conclusion === "string" &&
         this.aiLesson.conclusion.trim()
       ) {
@@ -135,106 +184,118 @@ export default {
 
     moveExplanation() {
       if (!this.currentMove || !this.puzzle?.fen) {
-        return "Let's study the position together. Look carefully for checks, captures, and threats.";
+        return "Look carefully at how this move changes the position.";
       }
+
+      const game = new Chess(this.puzzle.fen);
 
       try {
-        const game = new Chess(this.puzzle.fen);
-        const solution = this.puzzle.solution || [];
+        const moveIndex = this.currentStep - 1;
 
-        // Reconstruct the position immediately before this move.
-        for (let i = 0; i < this.currentStep - 1; i += 1) {
-          const uci = solution[i];
+        // Replay all moves up to and including the current move.
+        for (let i = 0; i <= moveIndex; i += 1) {
+          const solutionMove = this.puzzle.solution?.[i];
 
-          if (typeof uci !== "string" || uci.length < 4) {
-            return "Let's study the position together. Look carefully at how the pieces work together.";
+          if (!solutionMove) {
+            return "Look carefully at how this move changes the position.";
           }
 
-          const previousMove = game.move({
-            from: uci.slice(0, 2),
-            to: uci.slice(2, 4),
-            promotion: uci.length === 5 ? uci[4] : undefined,
+          const replayedMove = game.move({
+            from: solutionMove.slice(0, 2),
+            to: solutionMove.slice(2, 4),
+            promotion: solutionMove.slice(4, 5) || "q",
           });
 
-          if (!previousMove) {
-            return "Let's study the position together. Look carefully at how the pieces work together.";
+          if (!replayedMove) {
+            return "Look carefully at how this move changes the position.";
+          }
+
+          if (i === moveIndex) {
+            return this.explainMove(game, replayedMove);
           }
         }
-
-        const uci = this.currentMove.uci;
-
-        if (typeof uci !== "string" || uci.length < 4) {
-          return "Let's study the position together. Look carefully at how the pieces work together.";
-        }
-
-        const move = game.move({
-          from: uci.slice(0, 2),
-          to: uci.slice(2, 4),
-          promotion: uci.length === 5 ? uci[4] : undefined,
-        });
-
-        if (!move) {
-          return "Let's study the position together. Look carefully at how the pieces work together.";
-        }
-
-        const isPlayerMove = this.currentMove.isPlayerMove;
-        const mover = isPlayerMove ? "Your move" : "Your opponent's move";
-
-        if (game.isCheckmate()) {
-          return isPlayerMove
-            ? "Checkmate! The enemy king has no legal escape. You've found the winning move!"
-            : "Checkmate! Your opponent has delivered checkmate. Look at how the position became impossible to defend.";
-        }
-
-        if (game.isCheck()) {
-          return isPlayerMove
-            ? "Check! Your move attacks the enemy king. Your opponent must respond to this threat."
-            : "Your opponent gives check! Your king is under attack, so look carefully at the available replies.";
-        }
-
-        if (move.isPromotion()) {
-          const promotedPiece = this.pieceName(move.promotion);
-
-          return isPlayerMove
-            ? `Promotion! Your pawn reaches the other side of the board and becomes a ${promotedPiece}. What new possibilities does this create?`
-            : `Your opponent promotes a pawn to a ${promotedPiece}. Consider how this changes the threats on the board.`;
-        }
-
-        if (move.isKingsideCastle() || move.isQueensideCastle()) {
-          return isPlayerMove
-            ? "You've castled! Your king moves towards safety, and your rook joins the game. A useful way to improve king safety."
-            : "Your opponent castles, moving their king towards safety and bringing their rook into play. How does this change your plan?";
-        }
-
-        if (move.isCapture()) {
-          const capturedPiece = this.pieceName(move.captured);
-
-          return isPlayerMove
-            ? `Nice capture! You've taken an enemy ${capturedPiece}. Now look at what has changed: are there any new threats or weaknesses?`
-            : `Your opponent captures your ${capturedPiece}. Think about what this changes and whether you have a useful response.`;
-        }
-
-        if (!isPlayerMove) {
-          return `Your opponent moves their ${this.pieceName(move.piece)} to ${
-            move.to
-          }. Look carefully at what this move threatens and whether it changes your plan.`;
-        }
-
-        const basicExplanation =
-          move.piece === "p"
-            ? `Your pawn moves to ${move.to}. Pawns control important squares and can open lines for your other pieces.`
-            : `Your ${this.pieceName(move.piece)} moves to ${
-                move.to
-              }. Look at the squares it now attacks and the threats it may create.`;
-
-        return `${basicExplanation} ${this.getThemeGuidance()}`;
       } catch {
-        return "Let's study the position together. Look carefully at how the pieces work together.";
+        return "Look carefully at how this move changes the position.";
       }
+
+      return "Look carefully at how this move changes the position.";
+    },
+  },
+
+  watch: {
+    speechKey: {
+      immediate: true,
+      handler() {
+        // Evaluate AI availability only when a new speech bubble appears.
+        // A late AI response will not replace the current offline explanation.
+        this.aiAvailableForCurrentSpeech = this.hasAiContent;
+      },
     },
   },
 
   methods: {
+    toggleAiExplanation() {
+      if (this.useAiForCurrentSpeech) {
+        this.showAiExplanation = false;
+      } else {
+        this.showAiExplanation = true;
+        this.aiAvailableForCurrentSpeech = true;
+      }
+    },
+
+    explainMove(game, move) {
+      const isPlayerMove = this.currentMove.isPlayerMove;
+
+      if (game.isCheckmate()) {
+        return isPlayerMove
+          ? "Checkmate! The enemy king has no legal escape. You've found the winning move!"
+          : "Your opponent delivers checkmate. The enemy king has no legal escape.";
+      }
+
+      if (game.isCheck()) {
+        return isPlayerMove
+          ? "Check! Your move attacks the enemy king and forces a response."
+          : "Your opponent gives check. Your king is under attack and must be moved or defended.";
+      }
+
+      if (move.isPromotion()) {
+        const promotedPiece = this.pieceName(move.promotion);
+
+        return isPlayerMove
+          ? `Promotion! Your pawn reaches the other side of the board and becomes a ${promotedPiece}. This creates new attacking and defensive possibilities.`
+          : `Your opponent promotes a pawn to a ${promotedPiece}, introducing a powerful new piece to the position.`;
+      }
+
+      if (move.isKingsideCastle() || move.isQueensideCastle()) {
+        return isPlayerMove
+          ? "You've castled! Your king moves towards safety, and your rook joins the game. This improves king safety and rook development."
+          : "Your opponent castles, moving their king towards safety and bringing their rook into play.";
+      }
+
+      if (move.isCapture()) {
+        const capturedPiece = this.pieceName(move.captured);
+
+        return isPlayerMove
+          ? `Nice capture! You've taken an enemy ${capturedPiece}. This changes the balance of material and may create new threats.`
+          : `Your opponent captures your ${capturedPiece}. The position has changed, creating new opportunities and threats.`;
+      }
+
+      if (!isPlayerMove) {
+        return `Your opponent moves their ${this.pieceName(move.piece)} to ${
+          move.to
+        }. This move changes the position and may create new threats.`;
+      }
+
+      const basicExplanation =
+        move.piece === "p"
+          ? `Your pawn moves to ${move.to}. Pawns control important squares and can open lines for your other pieces.`
+          : `Your ${this.pieceName(move.piece)} moves to ${
+              move.to
+            }. The piece now controls new squares and may create additional threats.`;
+
+      return `${basicExplanation} ${this.getThemeGuidance()}`;
+    },
+
     pieceName(piece) {
       const names = {
         p: "pawn",
@@ -264,7 +325,7 @@ export default {
         "mate in 2":
           "Look for a forcing move that prepares checkmate on your next move.",
         "discovered attacks":
-          "Look at what your moving piece has uncovered. Has another piece gained a new attack?",
+          "Your moving piece has uncovered a new line of attack for another piece.",
         "removing the defender":
           "Consider whether you can capture or drive away an enemy piece that protects something important.",
         deflection:
@@ -339,7 +400,7 @@ export default {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  padding: 10px 10px;
+  padding: 10px 10px 34px;
   border: 1px solid #dce8d7;
   border-radius: 18px;
   background: #edf4e9;
@@ -382,6 +443,34 @@ export default {
   margin: 0;
 }
 
+.dragon-ai-toggle {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 4px 9px;
+  border: 1px solid #a9c49e;
+  border-radius: 12px;
+  background: #fff;
+  color: #58764f;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dragon-ai-toggle.active {
+  background: #58764f;
+  color: #fff;
+}
+
+.dragon-ai-toggle:hover {
+  filter: brightness(0.95);
+}
+
+.dragon-ai-toggle:focus-visible {
+  outline: 2px solid #58764f;
+  outline-offset: 2px;
+}
+
 @media (max-width: 680px) {
   .teacher-area {
     gap: 10px;
@@ -403,7 +492,7 @@ export default {
   }
 
   .teacher-speech {
-    padding: 10px 12px;
+    padding: 10px 12px 34px;
     border-radius: 12px;
   }
 
@@ -424,6 +513,13 @@ export default {
     font-size: 0.76rem;
     line-height: 1.4;
   }
+
+  .dragon-ai-toggle {
+    right: 8px;
+    bottom: 6px;
+    padding: 3px 8px;
+    font-size: 0.64rem;
+  }
 }
 
 @media (max-width: 680px) and (max-height: 700px) {
@@ -437,7 +533,7 @@ export default {
   }
 
   .teacher-speech {
-    padding: 8px 10px;
+    padding: 8px 10px 32px;
   }
 
   .teacher-speech h3 {
