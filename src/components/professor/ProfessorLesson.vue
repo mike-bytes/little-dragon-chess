@@ -23,6 +23,7 @@
           :is-complete="isComplete"
           :ai-lesson="aiLesson"
           :lesson-introduction="lessonIntroduction"
+          :primary-theme="primaryTheme"
           @previous="previousMove"
           @next="nextMove"
           @restart="restart"
