@@ -46,7 +46,7 @@
             @click="$emit('toggle-play')"
           >
             <span :class="musicEnabled ? 'pause-icon' : 'play-icon'">
-              {{ musicEnabled ? '||' : '▶' }}
+              {{ musicEnabled ? PAUSE_ICON : '▶' }}
             </span>
           </button>
 
@@ -78,7 +78,7 @@
               <span>{{ track.title }}</span>
 
               <span v-if="currentTrackIndex === index">
-                {{ musicEnabled ? '♫' : '⏸' }}
+                {{ musicEnabled ? '♫' : PAUSE_ICON }}
               </span>
             </button>
           </li>
@@ -89,7 +89,8 @@
 </template>
 
 <script>
-import { nextTick } from 'vue';
+import { nextTick } from 'vue';\
+const PAUSE_ICON = '||';
 
 export default {
   name: 'MusicModal',
