@@ -1,9 +1,5 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="music-modal"
-    @click.self="$emit('close')"
-  >
+  <div v-if="isOpen" class="music-modal" @click.self="$emit('close')">
     <div
       ref="dialog"
       class="music-modal-container"
@@ -15,9 +11,7 @@
       @keydown="handleKeydown"
     >
       <div class="music-modal-header">
-        <h2 id="music-modal-title">
-          Dragon’s Den Radio
-        </h2>
+        <h2 id="music-modal-title">Dragon’s Den Radio</h2>
 
         <button
           ref="closeButton"
@@ -52,7 +46,7 @@
             @click="$emit('toggle-play')"
           >
             <span :class="musicEnabled ? 'pause-icon' : 'play-icon'">
-              {{ musicEnabled ? '⏸' : '▶' }}
+              {{ musicEnabled ? '||' : '▶' }}
             </span>
           </button>
 
