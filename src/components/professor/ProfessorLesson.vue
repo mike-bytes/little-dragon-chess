@@ -141,6 +141,8 @@ export default {
             throw new Error(`Invalid solution move at step ${index + 1}.`);
           }
 
+          const previousFen = chess.fen();
+
           const move = chess.move({
             from: uci.slice(0, 2),
             to: uci.slice(2, 4),
@@ -167,6 +169,7 @@ export default {
             isCapture: Boolean(move.captured),
             isCheck: chess.isCheck(),
             isCheckmate: chess.isCheckmate(),
+            previousFen,
             resultingFen,
             moveNumber: Math.floor(index / 2) + 1,
             isPlayerMove: index % 2 === 0,

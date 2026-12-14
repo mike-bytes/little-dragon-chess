@@ -300,16 +300,6 @@ export default {
 }
 
 .teaching-note {
-  margin-top: 16px;
-  padding: 12px 14px;
-  border-left: 3px solid #91ad82;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.55);
-}
-
-.teaching-note strong {
-  display: block;
-  /* margin-bottom: 6px; */
   font-size: 0.85rem;
 }
 
@@ -358,11 +348,6 @@ export default {
     margin-bottom: 5px;
     font-size: 0.76rem;
     line-height: 1.4;
-  }
-
-  .teaching-note {
-    /* margin-top: 8px; */
-    /* padding: 7px 9px; */
   }
 }
 

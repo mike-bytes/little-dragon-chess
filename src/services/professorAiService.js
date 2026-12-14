@@ -40,14 +40,27 @@ function validateMoveContext(moveContext, solution) {
       move.uci !== solution[index] ||
       typeof move.san !== "string" ||
       typeof move.from !== "string" ||
+      !/^[a-h][1-8]$/.test(move.from) ||
       typeof move.to !== "string" ||
+      !/^[a-h][1-8]$/.test(move.to) ||
+      !["w", "b"].includes(move.color) ||
       typeof move.piece !== "string" ||
+      typeof move.previousFen !== "string" ||
+      move.previousFen.length < 20 ||
+      move.previousFen.length > 100 ||
       typeof move.resultingFen !== "string" ||
+      move.resultingFen.length < 20 ||
+      move.resultingFen.length > 100 ||
       typeof move.isCapture !== "boolean" ||
       typeof move.isCheck !== "boolean" ||
-      typeof move.isCheckmate !== "boolean"
+      typeof move.isCheckmate !== "boolean" ||
+      typeof move.isPlayerMove !== "boolean" ||
+      !Number.isInteger(move.moveNumber) ||
+      move.moveNumber < 1
     ) {
-      throw new Error("The chess move context is invalid.");
+      throw new Error(
+        `The chess move context is invalid at move ${index + 1}.`
+      );
     }
   }
 
@@ -90,7 +103,7 @@ export async function generateProfessorLesson(
     body: JSON.stringify({
       fen: puzzle.fen,
       solution: puzzle.solution,
-      primaryTheme: primaryTheme.trim(),
+      theme: primaryTheme.trim(),
       moveContext: validatedMoveContext,
     }),
     signal,
