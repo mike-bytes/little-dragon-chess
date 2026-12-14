@@ -105,7 +105,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
   margin-top: 2px;
 }
 
@@ -166,7 +165,6 @@ export default {
 
 @media (max-width: 680px) {
   .professor-controls {
-    gap: 8px;
     margin-top: 4px;
   }
 

@@ -17,12 +17,12 @@ export const MUSIC_TRACKS = {
       file: "original/dragonland-chess-adventure1.mp3",
     },
     {
-      title: "Chessboard Dreams",
-      file: "original/chessboard-dreams.mp3",
+      title: "Baby Dragons Remix",
+      file: "original/baby-dragons2.mp3",
     },
     {
-      title: "Baby Dragons 2",
-      file: "original/baby-dragons2.mp3",
+      title: "Chessboard Dreams",
+      file: "original/chessboard-dreams.mp3",
     },
   ],
 

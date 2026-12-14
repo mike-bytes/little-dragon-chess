@@ -50,7 +50,7 @@ export class AppNavigationService {
       ? this.lessons.find((lesson) => lesson.id === savedState.selectedLessonId)
       : null;
 
-    if (savedState.currentScreen === "overview" && !selectedLesson) {
+    if (savedState.currentScreen === "lesson" && !selectedLesson) {
       return null;
     }
 

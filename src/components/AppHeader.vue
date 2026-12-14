@@ -11,13 +11,7 @@
         </button>
 
         <div class="header-brand">
-          <h1>
-            {{
-              currentScreen === "dragon-profile"
-                ? "My Little Dragon"
-                : "Little Dragon Chess"
-            }}
-          </h1>
+          <h1>{{ headerTitle }}</h1>
         </div>
       </div>
 
@@ -73,10 +67,15 @@ export default {
   components: {
     MusicModal,
   },
+
   props: {
     currentScreen: {
       type: String,
       required: true,
+    },
+    lessonTitle: {
+      type: String,
+      default: "",
     },
     profile: {
       type: Object,
@@ -112,6 +111,25 @@ export default {
   },
 
   computed: {
+    headerTitle() {
+      if (
+        this.currentScreen === "lesson" ||
+        this.currentScreen === "professor"
+      ) {
+        return "Professor Puff";
+      }
+
+      if (this.currentScreen === "puzzle") {
+        return this.lessonTitle || "Puzzle";
+      }
+
+      if (this.currentScreen === "dragon-profile") {
+        return "My Little Dragon";
+      }
+
+      return "Little Dragon Chess";
+    },
+
     currentStage() {
       const selectedIndex =
         this.profile?.selectedStageIndex ?? this.profile?.levelIndex ?? 0;

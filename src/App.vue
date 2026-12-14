@@ -7,6 +7,7 @@
       :music-enabled="musicEnabled"
       :music-tracks="musicTracks"
       :current-track-index="currentTrackIndex"
+      :lesson-title="currentLessonTheme"
       @toggle-music="toggleMusic"
       @next-track="nextMusicTrack"
       @previous-track="previousMusicTrack"
@@ -31,7 +32,7 @@
       />
 
       <LessonScreen
-        v-if="currentScreen === 'overview' && selectedLesson"
+        v-if="currentScreen === 'lesson' && selectedLesson"
         :lesson="selectedLesson"
         :example="selectedLessonExample"
         :progress="selectedLessonProgress"
@@ -309,7 +310,7 @@ export default {
     this.navigation = new AppNavigationService(LESSONS, [
       "dragon-introduction",
       "dragonland",
-      "overview",
+      "lesson",
       "puzzle",
       "professor",
       "dragon-profile",
@@ -341,7 +342,7 @@ export default {
       this.currentScreen = this.currentLesson ? "puzzle" : "dragonland";
     }
 
-    if (this.currentScreen === "overview" && !this.selectedLesson) {
+    if (this.currentScreen === "lesson" && !this.selectedLesson) {
       this.currentScreen = "dragonland";
     }
   },
@@ -502,7 +503,7 @@ export default {
         return;
       }
 
-      if (destination === "overview" && !this.selectedLesson) {
+      if (destination === "lesson" && !this.selectedLesson) {
         this.currentScreen = "dragonland";
         return;
       }
@@ -580,7 +581,7 @@ export default {
 
       this.selectedLesson = LESSONS.find((lesson) => lesson.id === lessonId);
       this.tutorialReturnScreen = "dragonland";
-      this.currentScreen = "overview";
+      this.currentScreen = "lesson";
       this.setCompanionState("curious");
     },
 
@@ -644,7 +645,7 @@ export default {
 
     returnToPuzzle() {
       if (!this.puzzle) {
-        this.currentScreen = this.selectedLesson ? "overview" : "dragonland";
+        this.currentScreen = this.selectedLesson ? "lesson" : "dragonland";
         return;
       }
 
@@ -801,7 +802,7 @@ export default {
         return;
       }
 
-      if (this.currentScreen === "overview") {
+      if (this.currentScreen === "lesson") {
         this.currentScreen = this.tutorialReturnScreen || "dragonland";
         this.setCompanionState("curious");
         return;
@@ -869,7 +870,7 @@ export default {
 
       this.selectedLesson = this.currentLesson;
       this.tutorialReturnScreen = "puzzle";
-      this.currentScreen = "overview";
+      this.currentScreen = "lesson";
       this.setCompanionState("curious");
     },
   },
