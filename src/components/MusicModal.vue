@@ -125,6 +125,7 @@ export default {
   data() {
     return {
       previouslyFocusedElement: null,
+      PAUSE_ICON,
     };
   },
 
