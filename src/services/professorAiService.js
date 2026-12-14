@@ -38,14 +38,41 @@ function validateLesson(lesson, solution) {
   return lesson;
 }
 
+function getRelevantTacticalFacts(facts) {
+  if (!facts || typeof facts !== "object" || Array.isArray(facts)) {
+    return [];
+  }
+
+  const relevantFacts = [];
+
+  const factFields = [
+    "newlyPinnedPieces",
+    "fork",
+    "skewer",
+    "discoveredAttacks",
+    "underdefendedTargets",
+  ];
+
+  for (const field of factFields) {
+    const value = facts[field];
+
+    if (value && (Array.isArray(value) ? value.length > 0 : true)) {
+      relevantFacts.push({
+        type: field,
+        details: value,
+      });
+    }
+  }
+
+  return relevantFacts;
+}
+
 function validateMoveContext(moveContext, solution) {
   if (!Array.isArray(moveContext) || moveContext.length !== solution.length) {
     throw new Error("The chess move context is incomplete.");
   }
 
-  for (let index = 0; index < solution.length; index += 1) {
-    const move = moveContext[index];
-
+  return moveContext.map((move, index) => {
     if (
       !move ||
       move.uci !== solution[index] ||
@@ -56,12 +83,6 @@ function validateMoveContext(moveContext, solution) {
       !/^[a-h][1-8]$/.test(move.to) ||
       !["w", "b"].includes(move.color) ||
       typeof move.piece !== "string" ||
-      typeof move.previousFen !== "string" ||
-      move.previousFen.length < 20 ||
-      move.previousFen.length > 100 ||
-      typeof move.resultingFen !== "string" ||
-      move.resultingFen.length < 20 ||
-      move.resultingFen.length > 100 ||
       typeof move.isCapture !== "boolean" ||
       typeof move.isCheck !== "boolean" ||
       typeof move.isCheckmate !== "boolean" ||
@@ -69,15 +90,31 @@ function validateMoveContext(moveContext, solution) {
       !Number.isInteger(move.moveNumber) ||
       move.moveNumber < 1 ||
       !move.tacticalFacts ||
-      typeof move.tacticalFacts !== "object"
+      typeof move.tacticalFacts !== "object" ||
+      Array.isArray(move.tacticalFacts)
     ) {
       throw new Error(
         `The chess move context is invalid at move ${index + 1}.`
       );
     }
-  }
 
-  return moveContext;
+    return {
+      uci: move.uci,
+      san: move.san,
+      from: move.from,
+      to: move.to,
+      color: move.color,
+      piece: move.piece,
+      captured: move.captured || null,
+      promotion: move.promotion || null,
+      isCapture: move.isCapture,
+      isCheck: move.isCheck,
+      isCheckmate: move.isCheckmate,
+      isPlayerMove: move.isPlayerMove,
+      moveNumber: move.moveNumber,
+      tacticalFacts: getRelevantTacticalFacts(move.tacticalFacts),
+    };
+  });
 }
 
 export async function generateProfessorLesson(
