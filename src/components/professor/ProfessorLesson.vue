@@ -37,6 +37,7 @@ import { Chess } from "chess.js";
 
 import ProfessorBoard from "./ProfessorBoard.vue";
 import ProfessorExplanation from "./ProfessorExplanation.vue";
+import { analyzeSolutionTactics } from "../../services/tacticalAnalyzer.js";
 import { generateProfessorLesson } from "../../services/professorAiService.js";
 
 export default {
@@ -184,7 +185,11 @@ export default {
 
           this.positions.push(resultingFen);
         });
+
+        this.moves = analyzeSolutionTactics(this.moves);
       } catch (error) {
+        console.error("Professor lesson preparation failed:", error);
+
         this.positions = [];
         this.moves = [];
         this.error = error.message || "Unable to prepare this puzzle solution.";
@@ -202,6 +207,7 @@ export default {
 
       this.aiStatus = "loading";
       this.aiRequestController = new AbortController();
+
       const controller = this.aiRequestController;
       const requestedPuzzle = this.puzzle;
       const requestedTheme = this.primaryTheme;
@@ -260,16 +266,16 @@ export default {
 <style scoped>
 .professor-lesson {
   width: 100%;
-  max-width: 920px;
+  max-width: 560px;
   margin: 0 auto;
   color: #494256;
 }
 
 .lesson-content {
-  display: grid;
-  grid-template-columns: minmax(280px, 1fr) minmax(260px, 0.9fr);
+  display: flex;
+  flex-direction: column;
   align-items: start;
-  gap: 20px;
+  gap: 10px;
 }
 
 .lesson-error {
@@ -279,44 +285,8 @@ export default {
   color: #a33b35;
 }
 
-.ai-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 0 0 16px;
-  color: #70568e;
-  font-size: 0.9rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.thinking-spinner {
-  width: 17px;
-  height: 17px;
-  border: 2px solid #e5dcef;
-  border-top-color: #8c76ad;
-  border-radius: 50%;
-  animation: professor-spin 0.8s linear infinite;
-}
-
-.ai-fallback {
-  margin: 0 0 14px;
-  color: #81788b;
-  font-size: 0.82rem;
-  text-align: center;
-}
-
-@keyframes professor-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @media (max-width: 680px) {
   .lesson-content {
-    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
 }

@@ -229,7 +229,7 @@ export default {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 24px;
+  gap: 10px;
   width: 100%;
 }
 
@@ -266,7 +266,7 @@ export default {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  padding: 20px 24px;
+  padding: 10px 10px;
   border: 1px solid #dce8d7;
   border-radius: 18px;
   background: #edf4e9;
@@ -294,7 +294,7 @@ export default {
 .teacher-speech p {
   margin: 0 0 10px;
   font-size: 0.9rem;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .move-detail {

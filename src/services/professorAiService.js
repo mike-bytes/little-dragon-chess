@@ -1,5 +1,15 @@
 const WORKER_URL = "https://little-dragon-api.littledragonchess.workers.dev/";
 
+function hasExactlyTwoSentences(text) {
+  if (typeof text !== "string" || !text.trim()) {
+    return false;
+  }
+
+  const sentences = text.trim().match(/[^.!?]+[.!?]+(?=\s|$)/g);
+
+  return sentences?.length === 2 && sentences.join("").trim() === text.trim();
+}
+
 function validateLesson(lesson, solution) {
   if (
     !lesson ||
@@ -17,10 +27,11 @@ function validateLesson(lesson, solution) {
     if (
       !move ||
       move.uci !== solution[index] ||
-      typeof move.spokenText !== "string" ||
-      !move.spokenText.trim()
+      !hasExactlyTwoSentences(move.spokenText)
     ) {
-      throw new Error("The AI lesson did not match the puzzle solution.");
+      throw new Error(
+        `The AI returned an invalid explanation for move ${index + 1}.`
+      );
     }
   }
 
@@ -56,7 +67,9 @@ function validateMoveContext(moveContext, solution) {
       typeof move.isCheckmate !== "boolean" ||
       typeof move.isPlayerMove !== "boolean" ||
       !Number.isInteger(move.moveNumber) ||
-      move.moveNumber < 1
+      move.moveNumber < 1 ||
+      !move.tacticalFacts ||
+      typeof move.tacticalFacts !== "object"
     ) {
       throw new Error(
         `The chess move context is invalid at move ${index + 1}.`
