@@ -17,21 +17,9 @@
           ◀
         </button>
 
-        <button
-          v-if="!isComplete"
-          type="button"
-          @click="nextMove"
-        >
-          ▶
-        </button>
+        <button v-if="!isComplete" type="button" @click="nextMove">▶</button>
 
-        <button
-          v-else
-          type="button"
-          @click="resetExample"
-        >
-          Replay
-        </button>
+        <button v-else type="button" @click="resetExample">Replay</button>
       </div>
 
       <slot name="footer-action" />
@@ -44,7 +32,7 @@
           class="teacher-avatar"
           :src="TEACHER_INSTRUCT"
           alt="Your chess teacher"
-        >
+        />
         <span class="teacher-name">Professor Puff</span>
       </div>
 
@@ -69,8 +57,7 @@
         </template>
 
         <p v-else>
-          Study the position and identify the tactical idea. Let’s see what you
-          can discover!
+          {{ professorIntroduction }}
         </p>
       </SpeechBubble>
     </div>
@@ -94,6 +81,10 @@ export default {
   props: {
     example: {
       type: Object,
+      required: true,
+    },
+    professorIntroduction: {
+      type: String,
       required: true,
     },
   },

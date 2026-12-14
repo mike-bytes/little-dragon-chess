@@ -19,17 +19,14 @@
       message="Professor Puff is getting ready..."
     />
 
-    <section
-      v-else-if="showTeacherIntro"
-      class="teacher-introduction"
-    >
+    <section v-else-if="showTeacherIntro" class="teacher-introduction">
       <div class="teacher-area">
         <div class="teacher-character">
           <img
             class="teacher-avatar"
             :src="TEACHER_GREETING"
             alt="Professor Puff"
-          >
+          />
           <span class="teacher-name">Professor Puff</span>
         </div>
 
@@ -53,10 +50,7 @@
       </div>
 
       <div class="introduction-footer">
-        <button
-          class="button button-primary"
-          @click="beginLesson"
-        >
+        <button class="button button-primary" @click="beginLesson">
           Let's begin! →
         </button>
       </div>
@@ -65,25 +59,17 @@
     <LessonExample
       v-else-if="example"
       :example="example"
+      :professor-introduction="lesson.professorIntroduction"
     >
       <template #footer-action>
-        <button
-          class="button button-primary"
-          @click="$emit('start')"
-        >
+        <button class="button button-primary" @click="$emit('start')">
           Puzzles →
         </button>
       </template>
     </LessonExample>
 
-    <section
-      v-else
-      class="lesson-footer"
-    >
-      <button
-        class="button button-primary"
-        @click="$emit('start')"
-      >
+    <section v-else class="lesson-footer">
+      <button class="button button-primary" @click="$emit('start')">
         Puzzles →
       </button>
     </section>
