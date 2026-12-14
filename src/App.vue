@@ -101,6 +101,13 @@
         @open-professor="openProfessorMode"
       />
     </main>
+
+    <ExitConfirmationModal
+      :show="showExitConfirmation"
+      :profile="dragonProfileState"
+      @stay="handleStayInApp"
+      @exit="handleExitApp"
+    />
   </div>
 </template>
 
@@ -114,6 +121,7 @@ import LessonScreen from "./components/lessons/LessonScreen.vue";
 import PuzzleScreen from "./components/PuzzleScreen.vue";
 import DragonlandScreen from "./components/DragonlandScreen.vue";
 import ProfessorLesson from "./components/professor/ProfessorLesson.vue";
+import ExitConfirmationModal from "./components/ExitConfirmationModal.vue";
 
 import { PuzzleEngine } from "./services/puzzleEngine";
 import { PuzzleSessionService } from "./services/puzzleSessionService";
@@ -139,6 +147,7 @@ export default {
     PuzzleScreen,
     DragonlandScreen,
     ProfessorLesson,
+    ExitConfirmationModal,
   },
 
   data() {
@@ -165,6 +174,8 @@ export default {
       companionState: "curious",
       musicEnabled: false,
       isChristmasTheme: localStorage.getItem("isChristmasTheme") === "true",
+      showExitConfirmation: false,
+      isExitingApp: false,
       dragonProfileState: {
         name: null,
         hatched: false,
@@ -335,12 +346,41 @@ export default {
     }
   },
 
+  mounted() {
+    window.addEventListener("popstate", this.handleBrowserBack);
+
+    window.history.pushState({ appExitGuard: true }, "", window.location.href);
+  },
+
   beforeUnmount() {
+    window.removeEventListener("popstate", this.handleBrowserBack);
     this.companion.destroy();
     this.music?.destroy();
   },
 
   methods: {
+    handleBrowserBack() {
+      if (this.isExitingApp) return;
+
+      window.history.pushState(
+        { appExitGuard: true },
+        "",
+        window.location.href
+      );
+
+      this.showExitConfirmation = true;
+    },
+
+    handleStayInApp() {
+      this.showExitConfirmation = false;
+    },
+
+    handleExitApp() {
+      this.showExitConfirmation = false;
+      this.isExitingApp = true;
+      window.history.go(-2);
+    },
+
     toggleMusic() {
       if (this.musicEnabled) {
         this.musicEnabled = false;
