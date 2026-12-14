@@ -32,7 +32,7 @@
 
       <div class="music-modal-body">
         <p class="current-track">
-          {{ currentTrack?.title || "No track selected" }}
+          {{ currentTrack?.title || 'No track selected' }}
         </p>
 
         <div class="music-controls">
@@ -52,7 +52,7 @@
             @click="$emit('toggle-play')"
           >
             <span :class="musicEnabled ? 'pause-icon' : 'play-icon'">
-              {{ musicEnabled ? "Ⅱ" : "▶" }}
+              {{ musicEnabled ? '⏸' : '▶' }}
             </span>
           </button>
 
@@ -84,7 +84,7 @@
               <span>{{ track.title }}</span>
 
               <span v-if="currentTrackIndex === index">
-                {{ musicEnabled ? "♫" : "Ⅱ" }}
+                {{ musicEnabled ? '♫' : '⏸' }}
               </span>
             </button>
           </li>
@@ -95,10 +95,10 @@
 </template>
 
 <script>
-import { nextTick } from "vue";
+import { nextTick } from 'vue';
 
 export default {
-  name: "MusicModal",
+  name: 'MusicModal',
 
   props: {
     isOpen: {
@@ -120,11 +120,11 @@ export default {
   },
 
   emits: [
-    "close",
-    "toggle-play",
-    "next-track",
-    "previous-track",
-    "select-track",
+    'close',
+    'toggle-play',
+    'next-track',
+    'previous-track',
+    'select-track',
   ],
 
   data() {
@@ -179,13 +179,13 @@ export default {
     },
 
     handleKeydown(event) {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         event.preventDefault();
-        this.$emit("close");
+        this.$emit('close');
         return;
       }
 
-      if (event.key !== "Tab") {
+      if (event.key !== 'Tab') {
         return;
       }
 

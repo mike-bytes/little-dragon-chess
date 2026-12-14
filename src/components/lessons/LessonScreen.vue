@@ -92,15 +92,15 @@
 </template>
 
 <script>
-import LessonExample from "@/components/lessons/LessonExample.vue";
-import LessonCard from "@/components/lessons/LessonCard.vue";
-import ImageLoading from "@/components/ImageLoading.vue";
-import SpeechBubble from "@/components/SpeechBubble.vue";
+import LessonExample from '@/components/lessons/LessonExample.vue';
+import LessonCard from '@/components/lessons/LessonCard.vue';
+import ImageLoading from '@/components/ImageLoading.vue';
+import SpeechBubble from '@/components/SpeechBubble.vue';
 
-import { TEACHER_INTRO_KEY, TEACHER_GREETING } from "@/constants/teacher.js";
+import { TEACHER_INTRO_KEY, TEACHER_GREETING } from '@/constants/teacher.js';
 
 export default {
-  name: "LessonScreen",
+  name: 'LessonScreen',
 
   components: {
     LessonExample,
@@ -124,7 +124,7 @@ export default {
     },
   },
 
-  emits: ["start"],
+  emits: ['start'],
 
   data() {
     return {
@@ -159,14 +159,14 @@ export default {
       this.loadingTeacherIntro = false;
       this.showTeacherIntro = false;
 
-      const isFirstLesson = this.lesson.id === "mate-in-1";
+      const isFirstLesson = this.lesson.id === 'mate-in-1';
 
       if (!isFirstLesson) {
         return;
       }
 
       const hasSeenIntroduction =
-        localStorage.getItem(TEACHER_INTRO_KEY) === "true";
+        localStorage.getItem(TEACHER_INTRO_KEY) === 'true';
 
       if (hasSeenIntroduction) {
         return;
@@ -197,7 +197,7 @@ export default {
     },
 
     beginLesson() {
-      localStorage.setItem(TEACHER_INTRO_KEY, "true");
+      localStorage.setItem(TEACHER_INTRO_KEY, 'true');
       this.showTeacherIntro = false;
     },
   },
@@ -312,7 +312,9 @@ export default {
   font-size: 0.85rem;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
 }
 
 .button:active {

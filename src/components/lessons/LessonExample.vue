@@ -77,13 +77,13 @@
 </template>
 
 <script>
-import { Chess } from "chess.js";
-import ChessBoard from "@/components/ChessBoard.vue";
-import SpeechBubble from "@/components/SpeechBubble.vue";
-import { TEACHER_INSTRUCT } from "@/constants/teacher.js";
+import { Chess } from 'chess.js';
+import ChessBoard from '@/components/ChessBoard.vue';
+import SpeechBubble from '@/components/SpeechBubble.vue';
+import { TEACHER_INSTRUCT } from '@/constants/teacher.js';
 
 export default {
-  name: "LessonExample",
+  name: 'LessonExample',
 
   components: {
     ChessBoard,
@@ -250,6 +250,7 @@ export default {
 
 .example-controls button,
 :slotted(.button) {
+  height: 36px;
   padding: 7px 13px;
   border: none;
   border-radius: 20px;

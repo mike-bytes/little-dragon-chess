@@ -30,7 +30,7 @@
 
         <template v-else-if="currentMove">
           <h3>
-            {{ currentMove.isPlayerMove ? "Your side" : "The opponent" }}
+            {{ currentMove.isPlayerMove ? 'Your side' : 'The opponent' }}
             plays <strong>{{ currentMove.san }}</strong>.
           </h3>
           <div class="teaching-note">
@@ -64,12 +64,12 @@
 </template>
 
 <script>
-import { Chess } from "chess.js";
-import { TEACHER_BOOK } from "@/constants/teacher";
-import ProfessorControls from "./ProfessorControls.vue";
+import { Chess } from 'chess.js';
+import { TEACHER_BOOK } from '@/constants/teacher';
+import ProfessorControls from './ProfessorControls.vue';
 
 export default {
-  name: "ProfessorExplanation",
+  name: 'ProfessorExplanation',
 
   components: {
     ProfessorControls,
@@ -110,7 +110,7 @@ export default {
     },
   },
 
-  emits: ["previous", "next", "restart"],
+  emits: ['previous', 'next', 'restart'],
 
   data() {
     return {
@@ -123,8 +123,8 @@ export default {
   computed: {
     speechKey() {
       return this.isComplete
-        ? "complete"
-        : `${this.currentStep}:${this.currentMove?.uci ?? "intro"}`;
+        ? 'complete'
+        : `${this.currentStep}:${this.currentMove?.uci ?? 'intro'}`;
     },
 
     useAiForCurrentSpeech() {
@@ -137,16 +137,16 @@ export default {
 
         return Boolean(
           aiMove &&
-            aiMove.uci === this.currentMove.uci &&
-            typeof aiMove.spokenText === "string" &&
-            aiMove.spokenText.trim()
+          aiMove.uci === this.currentMove.uci &&
+          typeof aiMove.spokenText === 'string' &&
+          aiMove.spokenText.trim()
         );
       }
 
       return Boolean(
         this.isComplete &&
-          typeof this.aiLesson?.conclusion === "string" &&
-          this.aiLesson.conclusion.trim()
+        typeof this.aiLesson?.conclusion === 'string' &&
+        this.aiLesson.conclusion.trim()
       );
     },
 
@@ -158,7 +158,7 @@ export default {
         aiMove &&
         this.currentMove &&
         aiMove.uci === this.currentMove.uci &&
-        typeof aiMove.spokenText === "string" &&
+        typeof aiMove.spokenText === 'string' &&
         aiMove.spokenText.trim()
       ) {
         return aiMove.spokenText;
@@ -170,7 +170,7 @@ export default {
     displayedConclusion() {
       if (
         this.useAiForCurrentSpeech &&
-        typeof this.aiLesson?.conclusion === "string" &&
+        typeof this.aiLesson?.conclusion === 'string' &&
         this.aiLesson.conclusion.trim()
       ) {
         return this.aiLesson.conclusion;
@@ -178,13 +178,13 @@ export default {
 
       return (
         `Excellent work! You've completed this ${this.primaryTheme.toLowerCase()} lesson. ` +
-        "Keep practising and look for these ideas in your next puzzles!"
+        'Keep practising and look for these ideas in your next puzzles!'
       );
     },
 
     moveExplanation() {
       if (!this.currentMove || !this.puzzle?.fen) {
-        return "Look carefully at how this move changes the position.";
+        return 'Look carefully at how this move changes the position.';
       }
 
       const game = new Chess(this.puzzle.fen);
@@ -197,17 +197,17 @@ export default {
           const solutionMove = this.puzzle.solution?.[i];
 
           if (!solutionMove) {
-            return "Look carefully at how this move changes the position.";
+            return 'Look carefully at how this move changes the position.';
           }
 
           const replayedMove = game.move({
             from: solutionMove.slice(0, 2),
             to: solutionMove.slice(2, 4),
-            promotion: solutionMove.slice(4, 5) || "q",
+            promotion: solutionMove.slice(4, 5) || 'q',
           });
 
           if (!replayedMove) {
-            return "Look carefully at how this move changes the position.";
+            return 'Look carefully at how this move changes the position.';
           }
 
           if (i === moveIndex) {
@@ -215,10 +215,10 @@ export default {
           }
         }
       } catch {
-        return "Look carefully at how this move changes the position.";
+        return 'Look carefully at how this move changes the position.';
       }
 
-      return "Look carefully at how this move changes the position.";
+      return 'Look carefully at how this move changes the position.';
     },
   },
 
@@ -249,13 +249,13 @@ export default {
       if (game.isCheckmate()) {
         return isPlayerMove
           ? "Checkmate! The enemy king has no legal escape. You've found the winning move!"
-          : "Your opponent delivers checkmate. The enemy king has no legal escape.";
+          : 'Your opponent delivers checkmate. The enemy king has no legal escape.';
       }
 
       if (game.isCheck()) {
         return isPlayerMove
-          ? "Check! Your move attacks the enemy king and forces a response."
-          : "Your opponent gives check. Your king is under attack and must be moved or defended.";
+          ? 'Check! Your move attacks the enemy king and forces a response.'
+          : 'Your opponent gives check. Your king is under attack and must be moved or defended.';
       }
 
       if (move.isPromotion()) {
@@ -269,7 +269,7 @@ export default {
       if (move.isKingsideCastle() || move.isQueensideCastle()) {
         return isPlayerMove
           ? "You've castled! Your king moves towards safety, and your rook joins the game. This improves king safety and rook development."
-          : "Your opponent castles, moving their king towards safety and bringing their rook into play.";
+          : 'Your opponent castles, moving their king towards safety and bringing their rook into play.';
       }
 
       if (move.isCapture()) {
@@ -287,7 +287,7 @@ export default {
       }
 
       const basicExplanation =
-        move.piece === "p"
+        move.piece === 'p'
           ? `Your pawn moves to ${move.to}. Pawns control important squares and can open lines for your other pieces.`
           : `Your ${this.pieceName(move.piece)} moves to ${
               move.to
@@ -298,55 +298,55 @@ export default {
 
     pieceName(piece) {
       const names = {
-        p: "pawn",
-        n: "knight",
-        b: "bishop",
-        r: "rook",
-        q: "queen",
-        k: "king",
+        p: 'pawn',
+        n: 'knight',
+        b: 'bishop',
+        r: 'rook',
+        q: 'queen',
+        k: 'king',
       };
 
-      return names[piece] || "piece";
+      return names[piece] || 'piece';
     },
 
     getThemeGuidance() {
       const theme = this.primaryTheme.trim().toLowerCase();
 
       const guidance = {
-        "mate in 1":
-          "Look for a move that leaves the enemy king with no legal escape.",
-        "hanging pieces":
-          "Look for enemy pieces that are undefended or not adequately protected.",
+        'mate in 1':
+          'Look for a move that leaves the enemy king with no legal escape.',
+        'hanging pieces':
+          'Look for enemy pieces that are undefended or not adequately protected.',
         forks:
-          "Look for a move that attacks two or more enemy pieces at the same time.",
-        pins: "Look for a piece that cannot safely move because something valuable is behind it.",
+          'Look for a move that attacks two or more enemy pieces at the same time.',
+        pins: 'Look for a piece that cannot safely move because something valuable is behind it.',
         skewers:
-          "Look for an attack on a valuable piece that may force it to move and expose another piece.",
-        "mate in 2":
-          "Look for a forcing move that prepares checkmate on your next move.",
-        "discovered attacks":
-          "Your moving piece has uncovered a new line of attack for another piece.",
-        "removing the defender":
-          "Consider whether you can capture or drive away an enemy piece that protects something important.",
+          'Look for an attack on a valuable piece that may force it to move and expose another piece.',
+        'mate in 2':
+          'Look for a forcing move that prepares checkmate on your next move.',
+        'discovered attacks':
+          'Your moving piece has uncovered a new line of attack for another piece.',
+        'removing the defender':
+          'Consider whether you can capture or drive away an enemy piece that protects something important.',
         deflection:
-          "Look for a way to distract an enemy piece from defending an important square or piece.",
-        "trapped pieces":
-          "Consider whether an enemy piece has safe squares available or is running out of escape routes.",
-        "mate in 3":
+          'Look for a way to distract an enemy piece from defending an important square or piece.',
+        'trapped pieces':
+          'Consider whether an enemy piece has safe squares available or is running out of escape routes.',
+        'mate in 3':
           "Look for a sequence of forcing moves that gradually takes away the enemy king's escape squares.",
         attraction:
-          "Consider whether you can lure an enemy piece onto a square where it becomes vulnerable.",
+          'Consider whether you can lure an enemy piece onto a square where it becomes vulnerable.',
         clearance:
-          "Look for a piece that can move out of the way to open a line or create a new opportunity.",
+          'Look for a piece that can move out of the way to open a line or create a new opportunity.',
         interference:
-          "Look for a way to interrupt the connection between two enemy pieces.",
-        "mixed tactics":
-          "Look for checks, captures, threats, and pieces that may be vulnerable.",
+          'Look for a way to interrupt the connection between two enemy pieces.',
+        'mixed tactics':
+          'Look for checks, captures, threats, and pieces that may be vulnerable.',
       };
 
       return (
         guidance[theme] ||
-        "Look carefully for the threats this move creates and how the position changes."
+        'Look carefully for the threats this move creates and how the position changes.'
       );
     },
   },
@@ -416,7 +416,7 @@ export default {
   border-bottom: 1px solid #dce8d7;
   border-left: 1px solid #dce8d7;
   background: #edf4e9;
-  content: "";
+  content: '';
   transform: rotate(45deg);
 }
 
@@ -426,7 +426,6 @@ export default {
 }
 
 .teacher-speech p {
-  margin: 0 0 10px;
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -509,7 +508,6 @@ export default {
   }
 
   .teacher-speech p {
-    margin-bottom: 5px;
     font-size: 0.76rem;
     line-height: 1.4;
   }

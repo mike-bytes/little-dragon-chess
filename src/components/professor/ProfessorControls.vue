@@ -79,7 +79,7 @@
 
 <script>
 export default {
-  name: "ProfessorControls",
+  name: 'ProfessorControls',
 
   props: {
     currentStep: {
@@ -96,7 +96,7 @@ export default {
     },
   },
 
-  emits: ["previous", "next", "restart"],
+  emits: ['previous', 'next', 'restart'],
 };
 </script>
 
@@ -110,16 +110,19 @@ export default {
 
 .icon-button {
   display: inline-flex;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: 0;
   border-radius: 50%;
   cursor: pointer;
-  transition: background-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 
 .icon-button:focus-visible {
@@ -169,9 +172,9 @@ export default {
   }
 
   .icon-button {
-    width: 32px;
-    height: 32px;
-    flex-basis: 32px;
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
   }
 
   .icon-button svg {

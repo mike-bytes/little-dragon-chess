@@ -36,7 +36,7 @@
             :alt="`${currentStage.name} dragon`"
           >
           <span class="dragon-profile-info">
-            <strong>{{ profile.name || "My Little Dragon" }}</strong>
+            <strong>{{ profile.name || 'My Little Dragon' }}</strong>
             <small>🍪 {{ profile.snacks }}</small>
           </span>
         </button>
@@ -58,11 +58,11 @@
 </template>
 
 <script>
-import { DRAGON_EVOLUTION_STAGES } from "@/constants/dragonProfile.js";
-import MusicModal from "./MusicModal.vue";
+import { DRAGON_EVOLUTION_STAGES } from '@/constants/dragonProfile.js';
+import MusicModal from './MusicModal.vue';
 
 export default {
-  name: "AppHeader",
+  name: 'AppHeader',
 
   components: {
     MusicModal,
@@ -75,7 +75,7 @@ export default {
     },
     lessonTitle: {
       type: String,
-      default: "",
+      default: '',
     },
     profile: {
       type: Object,
@@ -96,12 +96,12 @@ export default {
   },
 
   emits: [
-    "back",
-    "open-profile",
-    "toggle-music",
-    "next-track",
-    "previous-track",
-    "select-track",
+    'back',
+    'open-profile',
+    'toggle-music',
+    'next-track',
+    'previous-track',
+    'select-track',
   ],
 
   data() {
@@ -113,21 +113,21 @@ export default {
   computed: {
     headerTitle() {
       if (
-        this.currentScreen === "lesson" ||
-        this.currentScreen === "professor"
+        this.currentScreen === 'lesson' ||
+        this.currentScreen === 'professor'
       ) {
-        return "Professor Puff";
+        return 'Professor Puff';
       }
 
-      if (this.currentScreen === "puzzle") {
-        return this.lessonTitle || "Puzzle";
+      if (this.currentScreen === 'puzzle') {
+        return this.lessonTitle || 'Puzzle';
       }
 
-      if (this.currentScreen === "dragon-profile") {
-        return "My Little Dragon";
+      if (this.currentScreen === 'dragon-profile') {
+        return 'My Little Dragon';
       }
 
-      return "Little Dragon Chess";
+      return 'Little Dragon Chess';
     },
 
     currentStage() {
@@ -193,7 +193,9 @@ export default {
   flex-shrink: 0;
   padding: 5px 13px;
   border: 1px solid rgb(255 255 255 / 35%);
-  border-radius: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   background: rgb(255 255 255 / 15%);
   color: white;
   font-family: inherit;
@@ -231,7 +233,7 @@ export default {
 }
 
 .music-button:not(.is-playing)::after {
-  content: "";
+  content: '';
   position: absolute;
   width: 25px;
   height: 2px;
