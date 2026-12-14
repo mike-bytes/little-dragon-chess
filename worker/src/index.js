@@ -1,8 +1,56 @@
-const ALLOWED_ORIGINS = ["https://mike-bytes.github.io"];
+const ALLOWED_ORIGINS = [
+  "https://mike-bytes.github.io",
+  "http://localhost:5173",
+];
 
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const MAX_BODY_SIZE = 24000;
 const MAX_SOLUTION_LENGTH = 30;
+const DAILY_REQUEST_LIMIT = 1000;
+
+export class DailyUsageLimit {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.sql = ctx.storage.sql;
+
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS daily_usage (
+        day TEXT PRIMARY KEY,
+        request_count INTEGER NOT NULL
+      )
+    `);
+  }
+
+  async fetch() {
+    const today = new Date().toISOString().slice(0, 10);
+
+    const rows = this.sql
+      .exec("SELECT request_count FROM daily_usage WHERE day = ?", today)
+      .toArray();
+
+    const count = rows[0]?.request_count ?? 0;
+
+    if (count >= DAILY_REQUEST_LIMIT) {
+      return Response.json({
+        allowed: false,
+        remaining: 0,
+      });
+    }
+
+    this.sql.exec(
+      `INSERT INTO daily_usage (day, request_count)
+       VALUES (?, 1)
+       ON CONFLICT(day)
+       DO UPDATE SET request_count = request_count + 1`,
+      today
+    );
+
+    return Response.json({
+      allowed: true,
+      remaining: DAILY_REQUEST_LIMIT - count - 1,
+    });
+  }
+}
 
 function corsHeaders(origin) {
   return {
@@ -243,6 +291,14 @@ export default {
       );
     }
 
+    if (!env.DAILY_USAGE_LIMIT) {
+      return jsonResponse(
+        { error: "Daily usage limit is not configured." },
+        500,
+        origin
+      );
+    }
+
     const remoteIp = request.headers.get("CF-Connecting-IP") || "unknown";
 
     try {
@@ -340,6 +396,40 @@ export default {
             origin
           );
         }
+      }
+
+      // Enforce the shared daily limit before calling Gemini.
+      const dailyLimitId = env.DAILY_USAGE_LIMIT.idFromName("global");
+
+      const dailyLimitStub = env.DAILY_USAGE_LIMIT.get(dailyLimitId);
+
+      const quotaResponse = await dailyLimitStub.fetch(
+        "https://daily-usage-limit/check"
+      );
+
+      if (!quotaResponse.ok) {
+        console.error(
+          "Daily usage limit request failed:",
+          quotaResponse.status
+        );
+
+        return jsonResponse(
+          { error: "AI service is temporarily unavailable." },
+          503,
+          origin
+        );
+      }
+
+      const quota = await quotaResponse.json();
+
+      if (!quota.allowed) {
+        return jsonResponse(
+          {
+            error: "Daily AI usage limit reached. Please try again tomorrow.",
+          },
+          429,
+          origin
+        );
       }
 
       const prompt = buildPrompt(theme, fen, solution, moveContext);

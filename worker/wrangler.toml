@@ -1,0 +1,19 @@
+name = "little-dragon-api"
+main = "src/index.js"
+compatibility_date = "2026-12-14"
+
+[[durable_objects.bindings]]
+name = "DAILY_USAGE_LIMIT"
+class_name = "DailyUsageLimit"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyUsageLimit"]
+
+[[ratelimits]]
+name = "AI_RATE_LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 10
+period = 60

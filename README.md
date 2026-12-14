@@ -24,7 +24,8 @@ The app combines structured chess lessons, puzzle practice, progress tracking, a
 ### Professor Mode
 
 - Professor Puff provides additional explanations to help players understand chess tactics.
-- Uses Gemini AI through a Cloudflare Worker to generate teaching explanations.
+- Uses Google Gemini through a Cloudflare Worker to generate teaching explanations.
+- Keeps the Gemini API key on the server rather than exposing it in the frontend.
 - Includes a local tactical analyzer as a fallback when AI-generated explanations are unavailable.
 
 ### Dragonland and Player Progress
@@ -52,7 +53,8 @@ The app combines structured chess lessons, puzzle practice, progress tracking, a
 - **AI explanations:** Google Gemini through a Cloudflare Worker
 - **Puzzle data:** Lichess API and local JSON indexes
 - **Testing:** Node.js built-in test runner
-- **Deployment:** GitHub Pages and GitHub Actions
+- **Frontend deployment:** GitHub Pages and GitHub Actions
+- **AI backend:** Cloudflare Workers and Durable Objects
 
 ## Getting Started
 
@@ -148,15 +150,59 @@ public/data/puzzles/
 
 ## AI Teaching Explanations
 
-Professor Mode uses a Cloudflare Worker to communicate with Google's Gemini API.
+Professor Mode uses a separately deployed Cloudflare Worker to communicate with Google's Gemini API.
 
-The Worker keeps the Gemini API key on the server rather than exposing it in the frontend application.
+The Worker is responsible for:
 
-The frontend can also use its local tactical analyzer when AI-generated explanations are unavailable.
+- Keeping the Gemini API key server-side.
+- Validating incoming requests and puzzle context.
+- Applying per-IP rate limiting.
+- Enforcing a global daily usage limit.
+- Validating AI responses before returning them to the frontend.
+
+### Usage Limits
+
+The Worker currently applies two limits:
+
+| Limit                    | Configuration              |
+| ------------------------ | -------------------------- |
+| Per-IP rate limit        | 10 requests per 60 seconds |
+| Global daily usage limit | 1,000 requests per UTC day |
+
+The per-IP limit uses Cloudflare Rate Limiting. The global daily counter is maintained by a SQLite-backed Durable Object and resets at 00:00 UTC.
+
+Requests that exceed either limit receive an HTTP 429 response. Requests that reach the Gemini API but fail may still count toward the daily usage limit.
+
+If AI-generated explanations are unavailable, the frontend can use its local tactical analyzer as a fallback.
+
+### Worker Configuration
+
+The Worker is located in:
+
+```text
+worker/
+├── src/
+│   └── index.js
+├── wrangler.toml
+└── README.md
+```
+
+Its Cloudflare configuration is maintained separately from the frontend.
+
+The Worker requires a `GEMINI_API_KEY` secret configured in Cloudflare:
+
+```bash
+cd worker
+npx wrangler secret put GEMINI_API_KEY
+```
+
+Its Durable Object and Rate Limiting bindings are declared in `worker/wrangler.toml`.
+
+For Worker development, configuration, and deployment instructions, see [worker/README.md](worker/README.md).
 
 ## Deployment
 
-The application is deployed to GitHub Pages using GitHub Actions.
+The frontend is deployed to GitHub Pages using GitHub Actions.
 
 The workflow is located at:
 
@@ -183,10 +229,25 @@ The Vite configuration uses the following base path:
 
 This is required for the GitHub Pages deployment URL.
 
+### Cloudflare Worker Deployment
+
+The AI backend is deployed separately from the frontend.
+
+To deploy the Worker, navigate to its directory and run:
+
+```bash
+cd worker
+npx wrangler deploy
+```
+
+Frontend deployments do not automatically deploy the Worker. Changes to the Worker must be deployed separately.
+
 ## Project Structure
 
 ```text
 little-dragon-chess/
+├── .github/
+│   └── workflows/
 ├── public/
 │   ├── audio/
 │   │   ├── christmas/
@@ -210,6 +271,11 @@ little-dragon-chess/
 │   ├── App.vue
 │   └── main.js
 ├── test/
+├── worker/
+│   ├── src/
+│   │   └── index.js
+│   ├── wrangler.toml
+│   └── README.md
 ├── index.html
 ├── package.json
 ├── vite.config.js
@@ -221,3 +287,5 @@ little-dragon-chess/
 - [Lichess](https://lichess.org/) for its open chess puzzle API and puzzle data.
 - [chess.js](https://github.com/jhlywa/chess.js) for chess move validation and game logic.
 - [Chessground](https://github.com/lichess-org/chessground) for the interactive chessboard.
+- [Google Gemini](https://ai.google.dev/) for AI-powered teaching explanations.
+- [Cloudflare Workers](https://workers.cloudflare.com/) for hosting the AI backend.
