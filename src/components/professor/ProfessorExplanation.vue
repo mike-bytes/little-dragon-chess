@@ -1,15 +1,12 @@
 <template>
-  <section
-    class="professor-explanation"
-    aria-live="polite"
-  >
+  <section class="professor-explanation" aria-live="polite">
     <div class="teacher-area">
       <div class="teacher-character">
         <img
           class="professor-image"
           :src="TEACHER_BOOK"
           alt="Professor Puff holding his teaching book"
-        >
+        />
         <strong>Professor Puff</strong>
 
         <ProfessorControls
@@ -31,10 +28,11 @@
         <template v-else-if="currentMove">
           <h3>
             {{ currentMove.isPlayerMove ? "Your side" : "The opponent" }}
-            plays <strong>{{ currentMove.san }}</strong>.
+            plays <strong>{{ currentMove.san }}</strong
+            >.
           </h3>
           <div class="teaching-note">
-            <strong>{{ displayedMoveExplanation }}</strong>
+            <p>{{ displayedMoveExplanation }}</p>
           </div>
         </template>
 
@@ -43,7 +41,7 @@
           <p>
             {{
               aiLesson?.conclusion ||
-                "You've reached the end. Keep practising your chess skills!"
+              "You've reached the end. Keep practising your chess skills!"
             }}
           </p>
         </template>
@@ -302,11 +300,11 @@ export default {
 }
 
 .teaching-note {
-  /* margin-top: 16px; */
-  /* padding: 12px 14px; */
-  /* border-left: 3px solid #91ad82; */
-  /* border-radius: 6px; */
-  /* background: rgba(255, 255, 255, 0.55); */
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-left: 3px solid #91ad82;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .teaching-note strong {

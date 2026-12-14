@@ -1,19 +1,12 @@
 <template>
   <section class="professor-lesson">
-    <div
-      v-if="error"
-      class="lesson-error"
-      role="alert"
-    >
+    <div v-if="error" class="lesson-error" role="alert">
       {{ error }}
     </div>
 
     <template v-else>
       <div class="lesson-content">
-        <ProfessorBoard
-          :fen="currentFen"
-          :orientation="orientation"
-        />
+        <ProfessorBoard :fen="currentFen" :orientation="orientation" />
 
         <ProfessorExplanation
           :puzzle="puzzle"
@@ -160,17 +153,26 @@ export default {
             );
           }
 
+          const resultingFen = chess.fen();
+
           this.moves.push({
             uci,
             san: move.san,
             from: move.from,
             to: move.to,
             color: move.color,
+            piece: move.piece,
+            captured: move.captured ?? null,
+            promotion: move.promotion ?? null,
+            isCapture: Boolean(move.captured),
+            isCheck: chess.isCheck(),
+            isCheckmate: chess.isCheckmate(),
+            resultingFen,
             moveNumber: Math.floor(index / 2) + 1,
             isPlayerMove: index % 2 === 0,
           });
 
-          this.positions.push(chess.fen());
+          this.positions.push(resultingFen);
         });
       } catch (error) {
         this.positions = [];
@@ -200,6 +202,7 @@ export default {
         const lesson = await generateProfessorLesson(
           requestedPuzzle,
           requestedTheme,
+          this.moves,
           controller.signal
         );
 

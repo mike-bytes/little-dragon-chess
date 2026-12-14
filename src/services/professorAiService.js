@@ -27,7 +27,39 @@ function validateLesson(lesson, solution) {
   return lesson;
 }
 
-export async function generateProfessorLesson(puzzle, primaryTheme, signal) {
+function validateMoveContext(moveContext, solution) {
+  if (!Array.isArray(moveContext) || moveContext.length !== solution.length) {
+    throw new Error("The chess move context is incomplete.");
+  }
+
+  for (let index = 0; index < solution.length; index += 1) {
+    const move = moveContext[index];
+
+    if (
+      !move ||
+      move.uci !== solution[index] ||
+      typeof move.san !== "string" ||
+      typeof move.from !== "string" ||
+      typeof move.to !== "string" ||
+      typeof move.piece !== "string" ||
+      typeof move.resultingFen !== "string" ||
+      typeof move.isCapture !== "boolean" ||
+      typeof move.isCheck !== "boolean" ||
+      typeof move.isCheckmate !== "boolean"
+    ) {
+      throw new Error("The chess move context is invalid.");
+    }
+  }
+
+  return moveContext;
+}
+
+export async function generateProfessorLesson(
+  puzzle,
+  primaryTheme,
+  moveContext,
+  signal
+) {
   if (
     !puzzle ||
     typeof puzzle.fen !== "string" ||
@@ -45,6 +77,11 @@ export async function generateProfessorLesson(puzzle, primaryTheme, signal) {
     throw new DOMException("The request was cancelled.", "AbortError");
   }
 
+  const validatedMoveContext = validateMoveContext(
+    moveContext,
+    puzzle.solution
+  );
+
   const response = await fetch(WORKER_URL, {
     method: "POST",
     headers: {
@@ -54,6 +91,7 @@ export async function generateProfessorLesson(puzzle, primaryTheme, signal) {
       fen: puzzle.fen,
       solution: puzzle.solution,
       primaryTheme: primaryTheme.trim(),
+      moveContext: validatedMoveContext,
     }),
     signal,
   });
