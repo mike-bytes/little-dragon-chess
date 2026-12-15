@@ -8,6 +8,7 @@
       :music-tracks="musicTracks"
       :current-track-index="currentTrackIndex"
       :lesson-title="currentLessonTheme"
+      :christmas-mode="isChristmasTheme"
       @toggle-music="toggleMusic"
       @next-track="nextMusicTrack"
       @previous-track="previousMusicTrack"
@@ -64,14 +65,14 @@
         :theme-ratings="
           puzzleRatingState
             ? Object.entries(puzzleRatingState.themes).map(
-              ([theme, rating]) => ({
-                theme,
-                rating: rating.rating,
-                highestRating: rating.highestRating,
-                highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
-                puzzlesPlayed: rating.puzzlesPlayed,
-              })
-            )
+                ([theme, rating]) => ({
+                  theme,
+                  rating: rating.rating,
+                  highestRating: rating.highestRating,
+                  highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
+                  puzzlesPlayed: rating.puzzlesPlayed,
+                })
+              )
             : []
         "
         @back="handleDragonProfileBack"

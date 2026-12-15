@@ -29,8 +29,16 @@
           <img
             class="music-modal-radio"
             :class="{ 'radio-playing': musicEnabled }"
-            src="/images/dragon-radio.webp"
-            alt="Cute pastel lavender radio for little dragons who love chess"
+            :src="
+              christmasMode
+                ? 'images/radio/christmas-radio.webp'
+                : 'images/radio/dragon-radio.webp'
+            "
+            :alt="
+              christmasMode
+                ? 'Christmas-themed radio for little dragons'
+                : 'Cute pastel lavender radio for little dragons who love chess'
+            "
           />
 
           <div v-if="musicEnabled" class="music-notes" aria-hidden="true">
@@ -129,6 +137,10 @@ export default {
     musicEnabled: {
       type: Boolean,
       required: true,
+    },
+    christmasMode: {
+      type: Boolean,
+      default: false,
     },
   },
 

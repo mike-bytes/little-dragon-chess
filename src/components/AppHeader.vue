@@ -31,10 +31,7 @@
           aria-label="Open dragon profile"
           @click="$emit('open-profile')"
         >
-          <img
-            :src="currentStage.image"
-            :alt="`${currentStage.name} dragon`"
-          >
+          <img :src="currentStage.image" :alt="`${currentStage.name} dragon`" />
           <span class="dragon-profile-info">
             <strong>{{ profile.name || "My Little Dragon" }}</strong>
             <small>🍪 {{ profile.snacks }}</small>
@@ -49,6 +46,7 @@
     :tracks="musicTracks"
     :current-track-index="currentTrackIndex"
     :music-enabled="musicEnabled"
+    :christmas-mode="christmasMode"
     @close="isMusicModalOpen = false"
     @toggle-play="$emit('toggle-music')"
     @next-track="$emit('next-track')"
@@ -92,6 +90,10 @@ export default {
     currentTrackIndex: {
       type: Number,
       required: true,
+    },
+    christmasMode: {
+      type: Boolean,
+      default: false,
     },
   },
 
