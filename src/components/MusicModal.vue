@@ -34,9 +34,9 @@
           />
 
           <div v-if="musicEnabled" class="music-notes" aria-hidden="true">
-            <span class="music-note note-one">♫</span>
-            <span class="music-note note-two">♡</span>
-            <span class="music-note note-three">♪</span>
+            <span class="music-note note-one">❤︎</span>
+            <span class="music-note note-two">♪</span>
+            <span class="music-note note-three">♫</span>
             <span class="music-note note-four">♬</span>
             <span class="music-note note-five">♪</span>
           </div>
@@ -343,7 +343,7 @@ export default {
   --note-x: 55px;
   --note-y: -115px;
   --note-rotation: 16deg;
-  color: #d69bbd;
+  color: #d9ad5b;
   animation-delay: 0.7s;
 }
 
@@ -367,7 +367,7 @@ export default {
   --note-x: 110px;
   --note-y: -35px;
   --note-rotation: 25deg;
-  color: #e99a9a;
+  color: #a995c7;
   animation-delay: 2.5s;
 }
 
