@@ -16,7 +16,12 @@
       @open-profile="openDragonProfile"
     />
 
-    <main class="main-content">
+    <main
+      class="main-content"
+      :class="{
+        'main-content--scrollable': currentScreen === 'dragon-profile',
+      }"
+    >
       <DragonIntroduction
         v-if="currentScreen === 'dragon-introduction'"
         @continue="handleDragonIntroductionComplete"
@@ -59,14 +64,14 @@
         :theme-ratings="
           puzzleRatingState
             ? Object.entries(puzzleRatingState.themes).map(
-              ([theme, rating]) => ({
-                theme,
-                rating: rating.rating,
-                highestRating: rating.highestRating,
-                highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
-                puzzlesPlayed: rating.puzzlesPlayed,
-              })
-            )
+                ([theme, rating]) => ({
+                  theme,
+                  rating: rating.rating,
+                  highestRating: rating.highestRating,
+                  highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
+                  puzzlesPlayed: rating.puzzlesPlayed,
+                })
+              )
             : []
         "
         @back="handleDragonProfileBack"
@@ -921,13 +926,20 @@ export default {
 
 <style>
 .app {
-  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: #faf7fc;
   color: #494256;
   font-family: "Nunito", "Arial Rounded MT Bold", Arial, sans-serif;
 }
 
 .main-content {
+  flex: 1;
+  min-height: 0;
   width: 100%;
   max-width: 1400px;
   box-sizing: border-box;
@@ -936,6 +948,12 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow: hidden;
+}
+
+.main-content--scrollable {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 @media (max-width: 650px) {
