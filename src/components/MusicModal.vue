@@ -1,5 +1,9 @@
 <template>
-  <div v-if="isOpen" class="music-modal" @click.self="$emit('close')">
+  <div
+    v-if="isOpen"
+    class="music-modal"
+    @click.self="$emit('close')"
+  >
     <div
       ref="dialog"
       class="music-modal-container"
@@ -11,7 +15,9 @@
       @keydown="handleKeydown"
     >
       <div class="music-modal-header">
-        <h2 id="music-modal-title">Dragon’s Den Radio</h2>
+        <h2 id="music-modal-title">
+          Dragon’s Den Radio
+        </h2>
 
         <button
           ref="closeButton"
@@ -39,9 +45,13 @@
                 ? 'Christmas-themed radio for little dragons'
                 : 'Cute pastel lavender radio for little dragons who love chess'
             "
-          />
+          >
 
-          <div v-if="musicEnabled" class="music-notes" aria-hidden="true">
+          <div
+            v-if="musicEnabled"
+            class="music-notes"
+            aria-hidden="true"
+          >
             <span class="music-note note-one">❤︎</span>
             <span class="music-note note-two">♪</span>
             <span class="music-note note-three">♫</span>

@@ -31,7 +31,10 @@
           aria-label="Open dragon profile"
           @click="$emit('open-profile')"
         >
-          <img :src="currentStage.image" :alt="`${currentStage.name} dragon`" />
+          <img
+            :src="currentStage.image"
+            :alt="`${currentStage.name} dragon`"
+          >
           <span class="dragon-profile-info">
             <strong>{{ profile.name || "My Little Dragon" }}</strong>
             <small>🍪 {{ profile.snacks }}</small>
