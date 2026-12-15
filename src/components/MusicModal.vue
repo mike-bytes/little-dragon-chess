@@ -31,14 +31,28 @@
       </div>
 
       <div class="music-modal-body">
-        <img
-          class="music-modal-radio"
-          src="/images/dragon-radio.webp"
-          alt="Cute pastel lavender radio for little dragons who love chess"
-        >
+        <div class="radio-animation-container">
+          <img
+            class="music-modal-radio"
+            :class="{ 'radio-playing': musicEnabled }"
+            src="/images/dragon-radio.webp"
+            alt="Cute pastel lavender radio for little dragons who love chess"
+          >
+
+          <div
+            v-if="musicEnabled"
+            class="music-notes"
+            aria-hidden="true"
+          >
+            <span class="music-note note-one">♫</span>
+            <span class="music-note note-two">♬</span>
+            <span class="music-note note-three">♪</span>
+            <span class="music-note note-four">♪</span>
+          </div>
+        </div>
 
         <p class="current-track">
-          {{ currentTrack?.title || 'No track selected' }}
+          {{ currentTrack?.title || "No track selected" }}
         </p>
 
         <div class="music-controls">
@@ -58,7 +72,7 @@
             @click="$emit('toggle-play')"
           >
             <span :class="musicEnabled ? 'pause-icon' : 'play-icon'">
-              {{ musicEnabled ? PAUSE_ICON : '▶' }}
+              {{ musicEnabled ? PAUSE_ICON : "▶" }}
             </span>
           </button>
 
@@ -90,7 +104,7 @@
               <span>{{ track.title }}</span>
 
               <span v-if="currentTrackIndex === index">
-                {{ musicEnabled ? '♫' : PAUSE_ICON }}
+                {{ musicEnabled ? "♫" : PAUSE_ICON }}
               </span>
             </button>
           </li>
@@ -101,12 +115,12 @@
 </template>
 
 <script>
-import { nextTick } from 'vue';
+import { nextTick } from "vue";
 
-const PAUSE_ICON = '||';
+const PAUSE_ICON = "||";
 
 export default {
-  name: 'MusicModal',
+  name: "MusicModal",
 
   props: {
     isOpen: {
@@ -128,11 +142,11 @@ export default {
   },
 
   emits: [
-    'close',
-    'toggle-play',
-    'next-track',
-    'previous-track',
-    'select-track',
+    "close",
+    "toggle-play",
+    "next-track",
+    "previous-track",
+    "select-track",
   ],
 
   data() {
@@ -188,13 +202,13 @@ export default {
     },
 
     handleKeydown(event) {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
-        this.$emit('close');
+        this.$emit("close");
         return;
       }
 
-      if (event.key !== 'Tab') {
+      if (event.key !== "Tab") {
         return;
       }
 
@@ -267,15 +281,115 @@ export default {
   cursor: pointer;
 }
 
+.radio-animation-container {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto 16px;
+}
+
 .music-modal-radio {
   display: block;
   width: 100%;
-  max-width: 360px;
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: contain;
-  margin: 0 auto 16px;
   border-radius: 12px;
+  transform-origin: center bottom;
+}
+
+.music-modal-radio.radio-playing {
+  animation: radio-bounce 1.2s ease-in-out infinite;
+}
+
+@keyframes radio-bounce {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  25% {
+    transform: translateY(-4px) rotate(-0.8deg);
+  }
+
+  50% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  75% {
+    transform: translateY(-3px) rotate(0.8deg);
+  }
+}
+
+.music-notes {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.music-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  color: #9383b5;
+  font-size: 2.5rem;
+  font-weight: 700;
+  opacity: 0;
+  animation: float-note 2.8s ease-out infinite;
+  text-shadow: 0 2px 4px rgba(130, 117, 169, 0.2);
+}
+
+.note-one {
+  --note-x: -65px;
+  --note-y: -100px;
+  --note-rotation: -15deg;
+  animation-delay: 0s;
+}
+
+.note-two {
+  --note-x: 55px;
+  --note-y: -115px;
+  --note-rotation: 18deg;
+  color: #d69bbd;
+  animation-delay: 0.7s;
+}
+
+.note-three {
+  --note-x: -95px;
+  --note-y: -65px;
+  --note-rotation: -22deg;
+  color: #e5b86b;
+  animation-delay: 1.3s;
+}
+
+.note-four {
+  --note-x: 90px;
+  --note-y: -75px;
+  --note-rotation: 24deg;
+  color: #91b9b1;
+  animation-delay: 1.9s;
+}
+
+@keyframes float-note {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6) rotate(0deg);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  75% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--note-x)), calc(-50% + var(--note-y)))
+      scale(1.15) rotate(var(--note-rotation));
+  }
 }
 
 .current-track {
@@ -357,6 +471,17 @@ export default {
 .music-modal-close-button:focus-visible {
   outline: 2px solid #9383b5;
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-note {
+    animation: none;
+    opacity: 1;
+  }
+
+  .music-modal-radio.radio-playing {
+    animation: none;
+  }
 }
 
 @media (max-width: 480px) {

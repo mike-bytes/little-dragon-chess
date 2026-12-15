@@ -22,43 +22,50 @@
         />
       </div>
 
-      <div class="teacher-speech">
+      <SpeechBubble
+        class="teacher-speech"
+        background="#edf4e9"
+        color="#58764f"
+        outline="#8faf8b"
+        placement="left"
+        paragraph-gap="12px"
+      >
         <template v-if="currentStep === 0">
-          <h3>Ready, young dragon?</h3>
+          <h4>Ready, young dragon?</h4>
           <p>{{ lessonIntroduction }}</p>
         </template>
 
         <template v-else-if="currentMove">
-          <h3>
+          <h4>
             {{ currentMove.isPlayerMove ? "Your side" : "The opponent" }}
             plays <strong>{{ currentMove.san }}</strong>.
-          </h3>
-          <div class="teaching-note">
-            <p>{{ displayedMoveExplanation }}</p>
-          </div>
+          </h4>
+          <p>{{ displayedMoveExplanation }}</p>
         </template>
 
         <template v-else-if="isComplete">
-          <h3>Brilliant work!</h3>
+          <h4>Brilliant work!</h4>
           <p>{{ displayedConclusion }}</p>
         </template>
+      </SpeechBubble>
+    </div>
 
-        <button
-          v-if="hasAiContent"
-          type="button"
-          class="dragon-ai-toggle"
-          :class="{ active: useAiForCurrentSpeech }"
-          :aria-pressed="useAiForCurrentSpeech"
-          :title="
-            useAiForCurrentSpeech
-              ? 'Switch to the default explanation'
-              : 'Switch to the Dragon AI explanation'
-          "
-          @click="toggleAiExplanation"
-        >
-          Dragon AI
-        </button>
-      </div>
+    <div>
+      <button
+        v-if="hasAiContent"
+        type="button"
+        class="dragon-ai-toggle"
+        :class="{ active: useAiForCurrentSpeech }"
+        :aria-pressed="useAiForCurrentSpeech"
+        :title="
+          useAiForCurrentSpeech
+            ? 'Switch to the default explanation'
+            : 'Switch to the Dragon AI explanation'
+        "
+        @click="toggleAiExplanation"
+      >
+        Dragon AI
+      </button>
     </div>
   </section>
 </template>
@@ -67,12 +74,14 @@
 import { Chess } from "chess.js";
 import { TEACHER_BOOK } from "@/constants/teacher";
 import ProfessorControls from "./ProfessorControls.vue";
+import SpeechBubble from "@/components/SpeechBubble.vue";
 
 export default {
   name: "ProfessorExplanation",
 
   components: {
     ProfessorControls,
+    SpeechBubble,
   },
 
   props: {
@@ -379,8 +388,8 @@ export default {
 
 .professor-image {
   display: block;
-  width: 150px;
-  height: 150px;
+  width: 100px;
+  height: 100px;
   margin-bottom: 12px;
   object-fit: contain;
 }
@@ -397,49 +406,23 @@ export default {
 }
 
 .teacher-speech {
-  position: relative;
-  flex: 1 1 0;
+  flex: 1;
   min-width: 0;
-  padding: 10px 10px 34px;
-  border: 1px solid #dce8d7;
-  border-radius: 18px;
-  background: #edf4e9;
-  color: #58764f;
+  padding: 12px 16px;
 }
 
-.teacher-speech::before {
-  position: absolute;
-  top: 32px;
-  left: -10px;
-  width: 18px;
-  height: 18px;
-  border-bottom: 1px solid #dce8d7;
-  border-left: 1px solid #dce8d7;
-  background: #edf4e9;
-  content: "";
-  transform: rotate(45deg);
+.teacher-speech :deep(p) {
+  font-size: 0.85rem;
 }
 
-.teacher-speech h3 {
-  margin: 0 0 10px;
-  font-size: 1.1rem;
-}
-
-.teacher-speech p {
-  font-size: 0.9rem;
-  line-height: 1.5;
+.teacher-speech :deep(.speech-bubble-content h4) {
+  margin: 0 0 8px;
+  color: #8063a6;
+  line-height: 1.3;
 }
 
 .move-detail {
   font-weight: 700;
-}
-
-.teaching-note {
-  font-size: 0.85rem;
-}
-
-.teaching-note p {
-  margin: 0;
 }
 
 .dragon-ai-toggle {
@@ -480,8 +463,8 @@ export default {
   }
 
   .professor-image {
-    width: 76px;
-    height: 76px;
+    width: 80px;
+    height: 80px;
     margin-bottom: 5px;
   }
 
@@ -491,25 +474,17 @@ export default {
   }
 
   .teacher-speech {
-    padding: 10px 12px 34px;
-    border-radius: 12px;
+    width: 100%;
+    padding: 9px 11px;
   }
 
-  .teacher-speech::before {
-    top: 22px;
-    left: -7px;
-    width: 12px;
-    height: 12px;
+  .teacher-speech :deep(.speech-bubble-content p) {
+    font-size: 0.78rem;
   }
 
-  .teacher-speech h3 {
-    margin-bottom: 5px;
-    font-size: 0.88rem;
-  }
-
-  .teacher-speech p {
-    font-size: 0.76rem;
-    line-height: 1.4;
+  .teacher-speech :deep(.speech-bubble-content h4) {
+    margin: 0 0 6px;
+    color: #8063a6;
   }
 
   .dragon-ai-toggle {
@@ -526,16 +501,17 @@ export default {
   }
 
   .professor-image {
-    width: 64px;
-    height: 64px;
+    width: 75px;
+    height: 75px;
   }
 
   .teacher-speech {
-    padding: 8px 10px 32px;
+    padding: 8px 10px;
   }
 
-  .teacher-speech h3 {
+  .teacher-speech h4 {
     font-size: 0.82rem;
+    margin-bottom: 5px;
   }
 
   .teacher-speech p {

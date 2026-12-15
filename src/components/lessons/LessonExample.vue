@@ -7,37 +7,6 @@
       board-theme="tutorial"
     />
 
-    <div class="example-footer">
-      <div class="example-controls">
-        <button
-          type="button"
-          :disabled="currentMoveIndex === 0"
-          @click="previousMove"
-        >
-          ◀
-        </button>
-
-        <button
-          v-if="!isComplete"
-          type="button"
-          @click="nextMove"
-        >
-          ▶
-        </button>
-
-        <button
-          v-else
-          type="button"
-          @click="resetExample"
-        >
-          Replay
-        </button>
-      </div>
-
-      <slot name="footer-action" />
-    </div>
-
-    <!-- Chess teacher and instructions -->
     <div class="teacher-area">
       <div class="teacher-character">
         <img
@@ -73,21 +42,36 @@
         </p>
       </SpeechBubble>
     </div>
+
+    <div class="example-footer">
+      <ProfessorControls
+        :current-step="currentMoveIndex"
+        :total-steps="example.moves.length"
+        :is-complete="isComplete"
+        @previous="previousMove"
+        @next="nextMove"
+        @restart="resetExample"
+      />
+
+      <slot name="footer-action" />
+    </div>
   </section>
 </template>
 
 <script>
-import { Chess } from 'chess.js';
-import ChessBoard from '@/components/ChessBoard.vue';
-import SpeechBubble from '@/components/SpeechBubble.vue';
-import { TEACHER_INSTRUCT } from '@/constants/teacher.js';
+import { Chess } from "chess.js";
+import ChessBoard from "@/components/ChessBoard.vue";
+import SpeechBubble from "@/components/SpeechBubble.vue";
+import ProfessorControls from "@/components/professor/ProfessorControls.vue";
+import { TEACHER_INSTRUCT } from "@/constants/teacher.js";
 
 export default {
-  name: 'LessonExample',
+  name: "LessonExample",
 
   components: {
     ChessBoard,
     SpeechBubble,
+    ProfessorControls,
   },
 
   props: {
@@ -241,33 +225,8 @@ export default {
   margin-bottom: 2px;
 }
 
-.example-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 0.82rem;
-}
-
-.example-controls button,
-:slotted(.button) {
-  height: 36px;
-  padding: 7px 13px;
-  border: none;
-  border-radius: 20px;
-  background: #a58bc4;
-  color: white;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.example-controls button:hover:not(:disabled) {
-  background: #8c70ad;
-}
-
-.example-controls button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.example-footer :deep(.professor-controls) {
+  margin-top: 0;
 }
 
 /* Teacher and speech bubble */
@@ -316,7 +275,7 @@ export default {
 }
 
 .teacher-speech :deep(.speech-bubble-content h4) {
-  margin: 0;
+  margin: 0 0 6px;
   color: #8063a6;
 }
 
@@ -335,16 +294,6 @@ export default {
     gap: 5px;
     margin-top: 1px;
     margin-bottom: 1px;
-  }
-
-  .example-controls {
-    gap: 5px;
-  }
-
-  .example-controls button,
-  :slotted(.button) {
-    padding: 6px 11px;
-    font-size: 0.76rem;
   }
 
   .teacher-area {
@@ -373,6 +322,10 @@ export default {
 
   .teacher-speech :deep(.speech-bubble-content p) {
     font-size: 0.9rem;
+  }
+
+  .teacher-speech :deep(.speech-bubble-content h4) {
+    margin-bottom: 5px;
   }
 }
 
