@@ -11,8 +11,12 @@
     <template v-else>
       <div class="lesson-content">
         <ProfessorBoard
+          :key="puzzleKey"
           :fen="currentFen"
+          :pre-move-fen="openingPreMoveFen"
+          :initial-move="openingInitialMove"
           :orientation="orientation"
+          @opening-started="handleOpeningStarted"
         />
 
         <ProfessorExplanation
@@ -79,12 +83,24 @@ export default {
       aiLesson: null,
       aiStatus: "loading",
       aiRequestController: null,
+      openingPlayed: false,
     };
   },
 
   computed: {
     currentFen() {
       return this.positions[this.currentStep] ?? this.puzzle.fen;
+    },
+
+    puzzleKey() {
+      return (
+        this.puzzle.id ??
+        `${this.puzzle.fen}|${this.puzzle.initialMove ?? ""}|${
+          Array.isArray(this.puzzle.solution)
+            ? this.puzzle.solution.join(" ")
+            : ""
+        }`
+      );
     },
 
     orientation() {
@@ -97,6 +113,14 @@ export default {
 
     isComplete() {
       return this.currentStep >= this.moves.length;
+    },
+
+    openingPreMoveFen() {
+      return this.openingPlayed ? null : this.puzzle.preMoveFen ?? null;
+    },
+
+    openingInitialMove() {
+      return this.openingPlayed ? null : this.puzzle.initialMove ?? null;
     },
   },
 
@@ -124,12 +148,17 @@ export default {
   },
 
   methods: {
+    handleOpeningStarted() {
+      this.openingPlayed = true;
+    },
+
     prepareLesson() {
       this.currentStep = 0;
       this.positions = [];
       this.moves = [];
       this.error = null;
       this.aiLesson = null;
+      this.openingPlayed = false;
 
       if (
         !this.puzzle ||

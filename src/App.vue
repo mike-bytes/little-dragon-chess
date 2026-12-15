@@ -41,12 +41,15 @@
 
       <ProfessorLesson
         v-if="currentScreen === 'professor' && puzzle"
+        ref="puzzleScreenRef"
         :puzzle="puzzle"
         :primary-theme="currentLessonTheme"
         :lesson-introduction="currentLessonIntroduction"
+        :opening-animation-enabled="!isPuzzleOpeningPlayed"
         @exit="returnToPuzzle"
         @start-puzzles="returnToPuzzle"
         @solution-viewed="handleProfessorSolutionViewed"
+        @opening-complete="handlePuzzleOpeningComplete"
       />
 
       <ProfileScreen
@@ -87,9 +90,12 @@
         :puzzle="puzzle"
         :puzzle-completed="engine?.state.completed ?? false"
         :board-fen="boardFen"
+        :pre-move-fen="puzzle?.preMoveFen ?? null"
+        :initial-move="puzzle?.initialMove ?? null"
         :orientation="orientation"
         :move-feedback="moveFeedback"
         :turn-instruction="turnInstruction"
+        :opening-animation-enabled="!isPuzzleOpeningPlayed"
         @retry="fetchPuzzle"
         @fen-changed="onFenChanged"
         @move-made="handleMoveMade"
@@ -100,6 +106,7 @@
         @open-dragon-profile="openDragonProfile"
         @return-to-tutorial="returnToTutorial"
         @open-professor="openProfessorMode"
+        @opening-complete="handlePuzzleOpeningComplete"
       />
     </main>
 
@@ -189,6 +196,9 @@ export default {
         selectedStageIndex: 0,
       },
       currentTrackIndex: 0,
+
+      // Tracks the opening animation for the current puzzle.
+      puzzleOpeningPlayedSignature: null,
     };
   },
 
@@ -257,6 +267,12 @@ export default {
 
     musicTracks() {
       return MUSIC_TRACKS[this.isChristmasTheme ? "christmas" : "default"];
+    },
+
+    isPuzzleOpeningPlayed() {
+      return (
+        this.puzzleOpeningPlayedSignature === this.getPuzzleOpeningSignature()
+      );
     },
   },
 
@@ -360,6 +376,18 @@ export default {
   },
 
   methods: {
+    getPuzzleOpeningSignature() {
+      if (
+        !this.puzzle?.preMoveFen ||
+        !this.puzzle?.initialMove ||
+        !this.puzzle?.fen
+      ) {
+        return null;
+      }
+
+      return `${this.puzzle.preMoveFen}|${this.puzzle.initialMove}|${this.puzzle.fen}`;
+    },
+
     handleBrowserBack() {
       if (this.isExitingApp) return;
 
@@ -545,6 +573,15 @@ export default {
       });
     },
 
+    // Called when the opening animation finishes.
+    handlePuzzleOpeningComplete() {
+      const signature = this.getPuzzleOpeningSignature();
+
+      if (signature) {
+        this.puzzleOpeningPlayedSignature = signature;
+      }
+    },
+
     async fetchPuzzle() {
       if (this.loading || this.session.state.completed) return;
 
@@ -557,6 +594,8 @@ export default {
         const nextPuzzle = await this.session.loadNextPuzzle();
 
         this.puzzle = nextPuzzle;
+        this.puzzleOpeningPlayedSignature = null;
+
         this.boardFen = nextPuzzle.fen;
         this.currentFen = nextPuzzle.fen;
         this.puzzleSolvingSide = nextPuzzle.fen.split(" ")[1];
@@ -613,6 +652,7 @@ export default {
       );
 
       this.puzzle = null;
+      this.puzzleOpeningPlayedSignature = null;
       this.boardFen = null;
       this.currentFen = null;
       this.engine = null;
@@ -841,6 +881,8 @@ export default {
 
       if (restored) {
         this.puzzle = restored.puzzle;
+        this.puzzleOpeningPlayedSignature = null;
+
         this.engine = new PuzzleEngine(
           restored.puzzle.fen,
           restored.puzzle.solution

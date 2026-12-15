@@ -57,15 +57,18 @@
             ref="chessBoardRef"
             :starting-fen="boardFen"
             :orientation="orientation"
+            :pre-move-fen="preMoveFen"
+            :initial-move="initialMove"
+            @board-ready="handleBoardReady"
             @fen-changed="$emit('fen-changed', $event)"
             @move-made="$emit('move-made', $event)"
             @opponent-move-failed="$emit('opponent-move-failed')"
             @opponent-move-complete="$emit('opponent-move-complete')"
+            @opening-complete="handleOpeningComplete"
           />
         </div>
       </section>
 
-      <!-- Lesson card and puzzle actions -->
       <div class="bottom-action">
         <LessonCard
           v-if="lesson && completedCount < puzzlesToComplete"
@@ -121,19 +124,6 @@
             >
               Next puzzle →
             </button>
-
-            <!-- <button
-              v-else
-              type="button"
-              class="lesson-info-button"
-              aria-label="Return to lesson tutorial"
-              title="Return to lesson tutorial"
-              @click="$emit('return-to-tutorial')"
-            >
-              <span aria-hidden="true">
-                Lesson <span class="lesson-arrow">→</span>
-              </span>
-            </button> -->
           </div>
         </LessonCard>
 
@@ -237,6 +227,14 @@ export default {
       type: String,
       default: null,
     },
+    preMoveFen: {
+      type: String,
+      default: null,
+    },
+    initialMove: {
+      type: String,
+      default: null,
+    },
     orientation: {
       type: String,
       default: "white",
@@ -248,6 +246,10 @@ export default {
     turnInstruction: {
       type: String,
       default: "",
+    },
+    openingAnimationEnabled: {
+      type: Boolean,
+      default: true,
     },
   },
 
@@ -262,9 +264,53 @@ export default {
     "open-dragon-profile",
     "return-to-tutorial",
     "open-professor",
+    "opening-complete",
   ],
 
+  data() {
+    return {
+      boardReady: false,
+      openingPlayedSignature: null,
+      openingAnimationPending: false,
+    };
+  },
+
+  watch: {
+    puzzle() {
+      this.scheduleOpeningMove();
+    },
+
+    preMoveFen() {
+      this.scheduleOpeningMove();
+    },
+
+    initialMove() {
+      this.scheduleOpeningMove();
+    },
+
+    boardFen() {
+      this.scheduleOpeningMove();
+    },
+
+    openingAnimationEnabled() {
+      this.scheduleOpeningMove();
+    },
+  },
+
   methods: {
+    handleBoardReady() {
+      this.boardReady = true;
+      this.scheduleOpeningMove();
+    },
+
+    scheduleOpeningMove() {
+      if (!this.openingAnimationEnabled || !this.boardReady) return;
+
+      this.$nextTick(() => {
+        this.playOpeningMove();
+      });
+    },
+
     playOpponentMove(...args) {
       return this.$refs.chessBoardRef?.playOpponentMove(...args);
     },
@@ -275,6 +321,52 @@ export default {
 
     rejectIncorrectMove() {
       return this.$refs.chessBoardRef?.rejectIncorrectMove();
+    },
+
+    playOpeningMove() {
+      if (!this.openingAnimationEnabled || !this.boardReady) {
+        return false;
+      }
+
+      if (!this.preMoveFen || !this.initialMove || !this.boardFen) {
+        return false;
+      }
+
+      const signature = `${this.preMoveFen}|${this.initialMove}|${this.boardFen}`;
+
+      if (this.openingPlayedSignature === signature) {
+        return false;
+      }
+
+      if (this.openingAnimationPending) return false;
+
+      const board = this.$refs.chessBoardRef;
+
+      if (!board || typeof board.playOpeningMove !== "function") {
+        return false;
+      }
+
+      this.openingAnimationPending = true;
+
+      const result = board.playOpeningMove(
+        this.initialMove,
+        this.preMoveFen,
+        this.boardFen
+      );
+
+      if (result === false) {
+        this.openingAnimationPending = false;
+        return false;
+      }
+
+      this.openingPlayedSignature = signature;
+
+      return true;
+    },
+
+    handleOpeningComplete() {
+      this.openingAnimationPending = false;
+      this.$emit("opening-complete");
     },
   },
 };

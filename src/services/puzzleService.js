@@ -1,7 +1,7 @@
-import { Chess } from 'chess.js';
-import { fetchRandomPuzzle, fetchPuzzleById } from './lichessService.js';
+import { Chess } from "chess.js";
+import { fetchRandomPuzzle, fetchPuzzleById } from "./lichessService.js";
 
-const SOURCE = 'lichess';
+const SOURCE = "lichess";
 
 /**
  * Fetch a random puzzle from Lichess and convert it into the internal puzzle
@@ -27,10 +27,10 @@ export async function getPuzzleById(
 ) {
   if (
     !selectedPuzzle ||
-    typeof selectedPuzzle.id !== 'string' ||
+    typeof selectedPuzzle.id !== "string" ||
     !selectedPuzzle.id
   ) {
-    throw new Error('A valid selected puzzle is required');
+    throw new Error("A valid selected puzzle is required");
   }
 
   const raw = await fetchPuzzle(selectedPuzzle.id);
@@ -43,7 +43,7 @@ export async function getPuzzleById(
   }
 
   if (
-    typeof puzzle.fen !== 'string' ||
+    typeof puzzle.fen !== "string" ||
     !Array.isArray(puzzle.solution) ||
     puzzle.solution.length === 0 ||
     !Number.isFinite(puzzle.rating)
@@ -67,13 +67,13 @@ export async function getPuzzleById(
  * The internal format is intentionally independent of the Lichess response.
  *
  * @param {Object} raw - raw Lichess puzzle API response
- * @returns {Object} { id, fen, solution, rating, themes, source }
+ * @returns {Object} { id, fen, preMoveFen, initialMove, solution, rating, themes, source }
  * @throws {Error} if the response is malformed or the position cannot be rebuilt
  */
 export function parseLichessPuzzle(raw) {
   if (!raw || !raw.game || !raw.puzzle) {
     throw new Error(
-      'Invalid Lichess puzzle response: missing game or puzzle data'
+      "Invalid Lichess puzzle response: missing game or puzzle data"
     );
   }
 
@@ -83,17 +83,20 @@ export function parseLichessPuzzle(raw) {
   const rating = puzzle.rating;
   const themes = Array.isArray(puzzle.themes) ? puzzle.themes : [];
   const solution = Array.isArray(puzzle.solution) ? puzzle.solution : [];
+  const lastMove = typeof puzzle.lastMove === "string" ? puzzle.lastMove : null;
 
-  const fen = reconstructFen(
+  const reconstructed = reconstructFen(
     game.pgn,
     puzzle.initialPly,
-    puzzle.lastMove,
+    lastMove,
     puzzle.fen
   );
 
   return {
     id,
-    fen,
+    fen: reconstructed.fen,
+    preMoveFen: reconstructed.preMoveFen ?? null,
+    initialMove: reconstructed.initialMove ?? null,
     solution,
     rating,
     themes,
@@ -116,11 +119,11 @@ export function parseLichessPuzzle(raw) {
  * @param {number} initialPly - plies played before lastMove
  * @param {string} lastMove - the move that leads to the puzzle position (UCI)
  * @param {string} fen - optional FEN field from the response (fallback only)
- * @returns {string} the puzzle starting FEN
+ * @returns {Object} { fen, preMoveFen, initialMove }
  * @throws {Error} if no position can be determined
  */
 function reconstructFen(pgn, initialPly, lastMove, fen) {
-  if (typeof pgn === 'string' && pgn.length > 0) {
+  if (typeof pgn === "string" && pgn.length > 0) {
     try {
       const rebuilt = rebuildFenFromPgn(pgn, initialPly, lastMove);
       if (rebuilt) {
@@ -131,18 +134,18 @@ function reconstructFen(pgn, initialPly, lastMove, fen) {
     }
   }
 
-  if (typeof fen === 'string' && fen.length > 0) {
-    return fen;
+  if (typeof fen === "string" && fen.length > 0) {
+    return { fen, preMoveFen: null, initialMove: null };
   }
 
   throw new Error(
-    'Unable to reconstruct puzzle position from Lichess response'
+    "Unable to reconstruct puzzle position from Lichess response"
   );
 }
 
 /**
  * Replay `initialPly` plies from the PGN, then apply `lastMove`.
- * @returns {string|null} the reconstructed FEN, or null if it could not be built
+ * @returns {Object|null} { fen, preMoveFen, initialMove } or null if it could not be built
  */
 function rebuildFenFromPgn(pgn, initialPly, lastMove) {
   const reference = new Chess();
@@ -163,11 +166,14 @@ function rebuildFenFromPgn(pgn, initialPly, lastMove) {
         promotion: move.promotion || undefined,
       })
     ) {
-      throw new Error('Illegal move encountered while replaying PGN');
+      throw new Error("Illegal move encountered while replaying PGN");
     }
   }
 
-  if (typeof lastMove === 'string' && lastMove.length >= 4) {
+  // Position immediately before the opponent's last move.
+  const preMoveFen = game.fen();
+
+  if (typeof lastMove === "string" && lastMove.length >= 4) {
     const promotion = lastMove.length === 5 ? lastMove[4] : undefined;
     if (
       !game.move({
@@ -176,9 +182,13 @@ function rebuildFenFromPgn(pgn, initialPly, lastMove) {
         promotion,
       })
     ) {
-      throw new Error('Illegal last move');
+      throw new Error("Illegal last move");
     }
   }
 
-  return game.fen();
+  return {
+    preMoveFen,
+    fen: game.fen(),
+    initialMove: lastMove,
+  };
 }
