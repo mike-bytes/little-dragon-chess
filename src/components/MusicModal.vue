@@ -45,9 +45,10 @@
             aria-hidden="true"
           >
             <span class="music-note note-one">♫</span>
-            <span class="music-note note-two">♬</span>
+            <span class="music-note note-two">♡</span>
             <span class="music-note note-three">♪</span>
-            <span class="music-note note-four">♪</span>
+            <span class="music-note note-four">♬</span>
+            <span class="music-note note-five">♪</span>
           </div>
         </div>
 
@@ -343,14 +344,15 @@ export default {
 .note-one {
   --note-x: -65px;
   --note-y: -100px;
-  --note-rotation: -15deg;
+  --note-rotation: -12deg;
+  color: #e8a8b8;
   animation-delay: 0s;
 }
 
 .note-two {
   --note-x: 55px;
   --note-y: -115px;
-  --note-rotation: 18deg;
+  --note-rotation: 16deg;
   color: #d69bbd;
   animation-delay: 0.7s;
 }
@@ -358,7 +360,7 @@ export default {
 .note-three {
   --note-x: -95px;
   --note-y: -65px;
-  --note-rotation: -22deg;
+  --note-rotation: -24deg;
   color: #e5b86b;
   animation-delay: 1.3s;
 }
@@ -366,9 +368,17 @@ export default {
 .note-four {
   --note-x: 90px;
   --note-y: -75px;
-  --note-rotation: 24deg;
+  --note-rotation: 10deg;
   color: #91b9b1;
   animation-delay: 1.9s;
+}
+
+.note-five {
+  --note-x: 110px;
+  --note-y: -35px;
+  --note-rotation: 25deg;
+  color: #e99a9a;
+  animation-delay: 2.5s;
 }
 
 @keyframes float-note {
