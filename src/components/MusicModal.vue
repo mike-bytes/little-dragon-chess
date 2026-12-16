@@ -258,7 +258,10 @@ export default {
 .music-modal-container {
   width: 90%;
   max-width: 500px;
+  height: 90vh;
+  height: 90dvh;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
