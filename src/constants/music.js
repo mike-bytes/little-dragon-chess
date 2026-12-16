@@ -36,24 +36,24 @@ export const MUSIC_TRACKS = {
 
   christmas: [
     {
-      title: "Christmas Dragons Around the Tree Tonight",
+      title: "Dragons Around the Tree Tonight",
       file: "christmas/christmas-little-dragons1.mp3",
     },
     {
-      title: "Checkmate, Cinnamon, Holiday!",
-      file: "christmas/checkmate-cinnamon2.mp3",
+      title: "Little Dragons Check and Cheer",
+      file: "christmas/little-dragons-check-and-cheer1.mp3",
     },
     {
       title: "Ho Ho Ho Through the Dragon Town",
       file: "christmas/santas-dragon-town-visit.mp3",
     },
     {
-      title: "Eli and the Dragon",
-      file: "christmas/eli-and-the-dragon.mp3",
+      title: "Checkmate, Cinnamon, Holiday!",
+      file: "christmas/checkmate-cinnamon2.mp3",
     },
     {
-      title: "Little Dragon Chess Club",
-      file: "christmas/little-dragons-check-and-cheer1.mp3",
+      title: "Eli and the Dragon",
+      file: "christmas/eli-and-the-dragon.mp3",
     },
     {
       title: "Castle Christmas Fair",
