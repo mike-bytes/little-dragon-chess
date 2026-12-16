@@ -32,10 +32,6 @@ export const MUSIC_TRACKS = {
       title: "Dragonland Chess Adventure",
       file: "original/dragonland-chess-adventure1.mp3",
     },
-    {
-      title: "Baby Dragons Remix",
-      file: "original/baby-dragons2.mp3",
-    },
   ],
 
   christmas: [
@@ -62,14 +58,6 @@ export const MUSIC_TRACKS = {
     {
       title: "Castle Christmas Fair",
       file: "christmas/castle-christmas-fair1.mp3",
-    },
-    {
-      title: "Christmas Dragons Around the Tree Tonight Remix",
-      file: "christmas/christmas-little-dragons2.mp3",
-    },
-    {
-      title: "Little Dragon Chess Club Remix",
-      file: "christmas/little-dragons-check-and-cheer2.mp3",
     },
   ],
 };
