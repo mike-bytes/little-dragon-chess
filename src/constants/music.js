@@ -5,7 +5,7 @@ export const MUSIC_TRACKS = {
       file: "original/baby-dragons1.mp3",
     },
     {
-      title: "At the Checkmate Bakery",
+      title: "Chess Match Treat",
       file: "original/check-snack-checkmate-someday1.mp3",
     },
     {
