@@ -1,7 +1,4 @@
-const ALLOWED_ORIGINS = [
-  "https://mike-bytes.github.io",
-  "http://localhost:5173",
-];
+const ALLOWED_ORIGINS = ["https://mike-bytes.github.io"];
 
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const MAX_BODY_SIZE = 24000;
