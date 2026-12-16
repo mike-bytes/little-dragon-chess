@@ -259,21 +259,20 @@ export default {
 .music-modal {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.5);
+  padding: 12px;
+  box-sizing: border-box;
 }
 
 .music-modal-container {
   width: 90%;
   max-width: 500px;
-  height: 90vh;
-  height: 90dvh;
-  max-height: 90vh;
-  max-height: 90dvh;
+  height: 95%;
+  max-height: 95%;
+  box-sizing: border-box;
   overflow: hidden;
   display: flex;
   flex-direction: column;
