@@ -1,8 +1,14 @@
 <template>
   <main class="dragonland-screen">
-    <ImageLoading v-if="loading" :message="loadingText" />
+    <ImageLoading
+      v-if="loading"
+      :message="loadingText"
+    />
 
-    <div v-else class="screen-content">
+    <div
+      v-else
+      class="screen-content"
+    >
       <DragonlandMap
         :lessons="lessons"
         :selected-id="selectedId"
@@ -12,7 +18,10 @@
         @theme-toggle="handleThemeToggle"
       />
 
-      <div v-if="selectedLesson" class="lesson-panel">
+      <div
+        v-if="selectedLesson"
+        class="lesson-panel"
+      >
         <h2 class="lesson-panel-title">
           {{ selectedLesson.title }}
         </h2>
@@ -245,13 +254,13 @@ export default {
 
 .lesson-panel-title {
   min-width: 0;
+  flex: 1;
   margin: 0;
-  overflow: hidden;
   color: #57496c;
   font-size: 0.95rem;
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .start-button {
@@ -281,7 +290,7 @@ export default {
 @media (max-width: 480px) {
   .lesson-panel {
     bottom: 12px;
-    width: min(290px, calc(100% - 24px));
+    width: min(290px, calc(100% - 120px));
     padding: 9px 10px 9px 14px;
     gap: 10px;
   }

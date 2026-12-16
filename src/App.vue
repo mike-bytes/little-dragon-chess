@@ -406,7 +406,10 @@ export default {
 
   beforeUnmount() {
     window.removeEventListener("popstate", this.handleBrowserBack);
-    window.removeEventListener("orientationchange", this.handleOrientationChange);
+    window.removeEventListener(
+      "orientationchange",
+      this.handleOrientationChange
+    );
     window.removeEventListener("resize", this.handleResize);
     this.companion.destroy();
     this.music?.destroy();
@@ -449,16 +452,17 @@ export default {
       if (!this.isMobile) return;
 
       if (screen.orientation && typeof screen.orientation.lock === "function") {
-        screen.orientation
-          .lock("portrait")
-          .catch(() => {
-            // Orientation lock not supported or denied; rely on CSS overlay instead.
-          });
+        screen.orientation.lock("portrait").catch(() => {
+          // Orientation lock not supported or denied; rely on CSS overlay instead.
+        });
       }
     },
 
     unlockPortrait() {
-      if (screen.orientation && typeof screen.orientation.unlock === "function") {
+      if (
+        screen.orientation &&
+        typeof screen.orientation.unlock === "function"
+      ) {
         screen.orientation.unlock();
       }
     },
@@ -819,7 +823,7 @@ export default {
 
         this.moveFeedback = {
           type: "correct",
-          message: "Correct move!",
+          message: "Correct move! Keep going!",
         };
 
         this.setCompanionState("thinking");
