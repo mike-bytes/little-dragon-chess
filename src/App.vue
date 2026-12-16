@@ -1,7 +1,10 @@
 <template>
   <div class="app">
     <!-- Landscape overlay: shown when mobile device is not in portrait mode -->
-    <div v-if="isMobile && isLandscape" class="landscape-overlay">
+    <div
+      v-if="isMobile && isLandscape"
+      class="landscape-overlay"
+    >
       <div class="landscape-overlay__content">
         <span class="landscape-overlay__icon">↻</span>
         <p class="landscape-overlay__text">
@@ -75,14 +78,14 @@
         :theme-ratings="
           puzzleRatingState
             ? Object.entries(puzzleRatingState.themes).map(
-                ([theme, rating]) => ({
-                  theme,
-                  rating: rating.rating,
-                  highestRating: rating.highestRating,
-                  highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
-                  puzzlesPlayed: rating.puzzlesPlayed,
-                })
-              )
+              ([theme, rating]) => ({
+                theme,
+                rating: rating.rating,
+                highestRating: rating.highestRating,
+                highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
+                puzzlesPlayed: rating.puzzlesPlayed,
+              })
+            )
             : []
         "
         @back="handleDragonProfileBack"
