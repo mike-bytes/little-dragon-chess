@@ -20,7 +20,11 @@
         >
           <div class="map-overlay" />
 
-          <div v-if="isChristmasMap" class="snowfall" aria-hidden="true">
+          <div
+            v-if="isChristmasMap"
+            class="snowfall"
+            aria-hidden="true"
+          >
             <span
               v-for="flake in snowflakes"
               :key="flake.id"
@@ -33,18 +37,20 @@
                 opacity: flake.opacity,
                 '--drift': flake.drift,
               }"
-              >❄</span
-            >
+            >❄</span>
           </div>
 
           <button
             type="button"
             class="map-theme-toggle"
             :aria-pressed="isChristmasMap"
-            @click="$emit('theme-toggle')"
+            @click="
+              scrollMap(1);
+              $emit('theme-toggle');
+            "
           >
-            <span>{{ isChristmasMap ? "☀️" : "❄️" }}</span>
-            {{ isChristmasMap ? "Original" : "Christmas time!" }}
+            <span>{{ isChristmasMap ? "🌿" : "🎄" }}</span>
+            {{ isChristmasMap ? "Classic" : "Christmas" }}
           </button>
 
           <div class="marker-layer">
@@ -67,8 +73,8 @@
                 lesson.completed
                   ? 'completed'
                   : !lesson.unlocked
-                  ? 'locked'
-                  : 'available'
+                    ? 'locked'
+                    : 'available'
               }`"
               @click="selectLesson(lesson.id)"
             >
@@ -193,7 +199,8 @@ export default {
       );
 
       this.canScrollLeft = container.scrollLeft > 2;
-      this.canScrollRight = container.scrollLeft < maxScrollLeft - 2;
+      // make scroll arrow disappear sooner so it doesn't cover Christmas toggle button
+      this.canScrollRight = container.scrollLeft < maxScrollLeft - 65;
     },
 
     scrollMap(direction) {
@@ -577,7 +584,7 @@ export default {
 .map-scroll-arrow {
   position: absolute;
   z-index: 10;
-  bottom: 16px;
+  top: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -595,6 +602,7 @@ export default {
   cursor: pointer;
   box-shadow: 0 3px 10px rgb(65 46 85 / 20%);
   transition: background 0.2s ease, transform 0.2s ease;
+  opacity: 0.7;
 }
 
 .map-scroll-arrow:hover {

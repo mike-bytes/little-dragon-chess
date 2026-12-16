@@ -1,10 +1,7 @@
 <template>
   <div class="app">
     <!-- Landscape overlay: shown when mobile device is not in portrait mode -->
-    <div
-      v-if="isMobile && isLandscape"
-      class="landscape-overlay"
-    >
+    <div v-if="isMobile && isLandscape" class="landscape-overlay">
       <div class="landscape-overlay__content">
         <span class="landscape-overlay__icon">↻</span>
         <p class="landscape-overlay__text">
@@ -78,14 +75,14 @@
         :theme-ratings="
           puzzleRatingState
             ? Object.entries(puzzleRatingState.themes).map(
-              ([theme, rating]) => ({
-                theme,
-                rating: rating.rating,
-                highestRating: rating.highestRating,
-                highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
-                puzzlesPlayed: rating.puzzlesPlayed,
-              })
-            )
+                ([theme, rating]) => ({
+                  theme,
+                  rating: rating.rating,
+                  highestRating: rating.highestRating,
+                  highestPuzzleRatingSolved: rating.highestPuzzleRatingSolved,
+                  puzzlesPlayed: rating.puzzlesPlayed,
+                })
+              )
             : []
         "
         @back="handleDragonProfileBack"
@@ -406,7 +403,10 @@ export default {
 
   beforeUnmount() {
     window.removeEventListener("popstate", this.handleBrowserBack);
-    window.removeEventListener("orientationchange", this.handleOrientationChange);
+    window.removeEventListener(
+      "orientationchange",
+      this.handleOrientationChange
+    );
     window.removeEventListener("resize", this.handleResize);
     this.companion.destroy();
     this.music?.destroy();
@@ -449,16 +449,17 @@ export default {
       if (!this.isMobile) return;
 
       if (screen.orientation && typeof screen.orientation.lock === "function") {
-        screen.orientation
-          .lock("portrait")
-          .catch(() => {
-            // Orientation lock not supported or denied; rely on CSS overlay instead.
-          });
+        screen.orientation.lock("portrait").catch(() => {
+          // Orientation lock not supported or denied; rely on CSS overlay instead.
+        });
       }
     },
 
     unlockPortrait() {
-      if (screen.orientation && typeof screen.orientation.unlock === "function") {
+      if (
+        screen.orientation &&
+        typeof screen.orientation.unlock === "function"
+      ) {
         screen.orientation.unlock();
       }
     },
@@ -819,7 +820,7 @@ export default {
 
         this.moveFeedback = {
           type: "correct",
-          message: "Correct move!",
+          message: "Correct move! Keep going!",
         };
 
         this.setCompanionState("thinking");
