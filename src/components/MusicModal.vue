@@ -1,9 +1,5 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="music-modal"
-    @click.self="$emit('close')"
-  >
+  <div v-if="isOpen" class="music-modal" @click.self="$emit('close')">
     <div
       ref="dialog"
       class="music-modal-container"
@@ -16,12 +12,8 @@
     >
       <div class="music-modal-header">
         <h2 id="music-modal-title">
-          <div v-if="christmasMode">
-            Jingle Dragon Radio
-          </div>
-          <div v-else>
-            Little Dragon Radio
-          </div>
+          <div v-if="christmasMode">Jingle Dragon Radio</div>
+          <div v-else>Little Dragon Radio</div>
         </h2>
 
         <button
@@ -50,13 +42,9 @@
                 ? 'Christmas-themed radio for little dragons'
                 : 'Cute pastel lavender radio for little dragons who love chess'
             "
-          >
+          />
 
-          <div
-            v-if="musicEnabled"
-            class="music-notes"
-            aria-hidden="true"
-          >
+          <div v-if="musicEnabled" class="music-notes" aria-hidden="true">
             <span class="music-note note-one">❤︎</span>
             <span class="music-note note-two">♪</span>
             <span class="music-note note-three">♫</span>
@@ -270,9 +258,11 @@ export default {
 .music-modal-container {
   width: 90%;
   max-width: 500px;
-  max-height: 80vh;
-  overflow-y: auto;
-  padding: 24px;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
   background: white;
   border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
@@ -282,8 +272,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
-  padding-bottom: 16px;
+  padding-bottom: 8px;
   border-bottom: 1px solid #eee;
 }
 
@@ -299,11 +288,20 @@ export default {
   cursor: pointer;
 }
 
+.music-modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: visible;
+}
+
 .radio-animation-container {
   position: relative;
   width: 100%;
-  max-width: 360px;
+  max-width: 400px;
   margin: 0 auto;
+  overflow: visible;
+  flex-shrink: 0;
 }
 
 .music-modal-radio {
@@ -420,7 +418,7 @@ export default {
 }
 
 .current-track {
-  margin: 12px 0;
+  margin: 6px 0;
   color: #8275a9;
   font-weight: 700;
   text-align: center;
@@ -429,26 +427,26 @@ export default {
 .music-controls {
   display: flex;
   justify-content: center;
-  gap: 16px;
-  margin: 20px 0;
+  gap: 12px;
+  margin: 0 0 8px;
 }
 
 .music-control-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   border: 1px solid #ddd;
   border-radius: 50%;
   background: white;
   cursor: pointer;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 
 .play-button {
-  width: 60px;
-  height: 60px;
+  width: 48px;
+  height: 48px;
   background: #8275a9;
   color: white;
   display: flex;
@@ -458,10 +456,16 @@ export default {
 }
 
 .music-track-list {
+  flex: 1;
+  min-height: 0;
   max-height: 300px;
   overflow-y: auto;
-  padding: 0;
-  list-style: none;
+  padding: 6px;
+  margin: 0;
+  border: 1px solid #e2d9eb;
+  border-radius: 12px;
+  background: #faf8fc;
+  box-shadow: inset 0 1px 3px rgba(87, 73, 108, 0.06);
 }
 
 .music-track-item {
@@ -479,7 +483,7 @@ export default {
   display: flex;
   justify-content: space-between;
   width: 100%;
-  padding: 10px 12px;
+  padding: 7px 12px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -514,7 +518,11 @@ export default {
 @media (max-width: 480px) {
   .music-modal-container {
     width: 100%;
-    padding: 20px;
+    padding: 14px;
+  }
+
+  .radio-animation-container {
+    max-width: 300px;
   }
 }
 </style>
