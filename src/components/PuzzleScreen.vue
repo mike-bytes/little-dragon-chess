@@ -1,14 +1,23 @@
 <template>
   <div class="puzzle-screen">
-    <section v-if="loading" class="message-card loading">
+    <section
+      v-if="loading"
+      class="message-card loading"
+    >
       <p>Finding your next puzzle... ♡</p>
     </section>
 
-    <section v-else-if="error" class="message-card error">
+    <section
+      v-else-if="error"
+      class="message-card error"
+    >
       <p class="error-message">
         {{ error }}
       </p>
-      <button class="button button-primary" @click="$emit('retry')">
+      <button
+        class="button button-primary"
+        @click="$emit('retry')"
+      >
         Try again
       </button>
     </section>
@@ -25,7 +34,9 @@
 
       <section class="puzzle-card">
         <div class="puzzle-instruction">
-          <p class="section-label">FIND THE BEST MOVE</p>
+          <p class="section-label">
+            FIND THE BEST MOVE
+          </p>
 
           <div class="puzzle-status-row">
             <div
@@ -138,9 +149,15 @@
       </div>
     </template>
 
-    <section v-else class="message-card">
+    <section
+      v-else
+      class="message-card"
+    >
       <p>No puzzle loaded.</p>
-      <button class="button button-primary" @click="$emit('retry')">
+      <button
+        class="button button-primary"
+        @click="$emit('retry')"
+      >
         Load puzzle
       </button>
     </section>

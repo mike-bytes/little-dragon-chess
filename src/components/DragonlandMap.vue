@@ -20,7 +20,11 @@
         >
           <div class="map-overlay" />
 
-          <div v-if="isChristmasMap" class="snowfall" aria-hidden="true">
+          <div
+            v-if="isChristmasMap"
+            class="snowfall"
+            aria-hidden="true"
+          >
             <span
               v-for="flake in snowflakes"
               :key="flake.id"
@@ -33,8 +37,7 @@
                 opacity: flake.opacity,
                 '--drift': flake.drift,
               }"
-              >❄</span
-            >
+            >❄</span>
           </div>
 
           <button
@@ -70,8 +73,8 @@
                 lesson.completed
                   ? 'completed'
                   : !lesson.unlocked
-                  ? 'locked'
-                  : 'available'
+                    ? 'locked'
+                    : 'available'
               }`"
               @click="selectLesson(lesson.id)"
             >
