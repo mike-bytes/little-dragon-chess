@@ -4,7 +4,11 @@
       <div
         ref="mapScroll"
         class="map-scroll"
-        :class="{ dragging: isDragging }"
+        :class="{
+          dragging: isDragging,
+          'has-more-left': canScrollLeft,
+          'has-more-right': canScrollRight,
+        }"
         @mousedown="startMapDrag"
         @mousemove="dragMap"
         @mouseup="stopMapDrag"
@@ -199,7 +203,7 @@ export default {
       );
 
       this.canScrollLeft = container.scrollLeft > 2;
-      // make scroll arrow disappear sooner so it doesn't cover Christmas toggle button
+      // Make scroll arrow disappear sooner so it doesn't cover Christmas toggle button.
       this.canScrollRight = container.scrollLeft < maxScrollLeft - 65;
     },
 
@@ -352,6 +356,7 @@ export default {
   overflow-x: auto;
   overflow-y: hidden;
   border-radius: 22px;
+  transition: border-radius 0.2s ease;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
   cursor: grab;
@@ -360,6 +365,16 @@ export default {
 
 .map-scroll.dragging {
   cursor: grabbing;
+}
+
+.map-scroll.has-more-left {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.map-scroll.has-more-right {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .map {
@@ -602,7 +617,6 @@ export default {
   cursor: pointer;
   box-shadow: 0 3px 10px rgb(65 46 85 / 20%);
   transition: background 0.2s ease, transform 0.2s ease;
-  opacity: 0.7;
 }
 
 .map-scroll-arrow:hover {
@@ -659,6 +673,16 @@ export default {
 @media (max-width: 650px) {
   .map-scroll {
     border-radius: 15px;
+  }
+
+  .map-scroll.has-more-left {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  .map-scroll.has-more-right {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
   }
 
   .map {
