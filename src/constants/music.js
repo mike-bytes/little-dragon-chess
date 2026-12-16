@@ -52,8 +52,16 @@ export const MUSIC_TRACKS = {
       file: "christmas/checkmate-cinnamon2.mp3",
     },
     {
+      title: "The Small Red Pawn",
+      file: "christmas/the-small-red-pawn.mp3",
+    },
+    {
       title: "Eli and the Dragon",
       file: "christmas/eli-and-the-dragon.mp3",
+    },
+    {
+      title: "The Dragon's Chess Tree",
+      file: "christmas/the-dragons-chess-tree.mp3",
     },
     {
       title: "Castle Christmas Fair",
