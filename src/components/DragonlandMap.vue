@@ -1,4 +1,3 @@
-
 <template>
   <div class="map-container">
     <div class="map-viewport">
@@ -21,11 +20,7 @@
         >
           <div class="map-overlay" />
 
-          <div
-            v-if="isChristmasMap"
-            class="snowfall"
-            aria-hidden="true"
-          >
+          <div v-if="isChristmasMap" class="snowfall" aria-hidden="true">
             <span
               v-for="flake in snowflakes"
               :key="flake.id"
@@ -38,7 +33,8 @@
                 opacity: flake.opacity,
                 '--drift': flake.drift,
               }"
-            >❄</span>
+              >❄</span
+            >
           </div>
 
           <button
@@ -47,8 +43,8 @@
             :aria-pressed="isChristmasMap"
             @click="$emit('theme-toggle')"
           >
-            <span>{{ isChristmasMap ? '☀️' : '❄️' }}</span>
-            {{ isChristmasMap ? 'Original' : 'Christmas time!' }}
+            <span>{{ isChristmasMap ? "☀️" : "❄️" }}</span>
+            {{ isChristmasMap ? "Original" : "Christmas time!" }}
           </button>
 
           <div class="marker-layer">
@@ -71,8 +67,8 @@
                 lesson.completed
                   ? 'completed'
                   : !lesson.unlocked
-                    ? 'locked'
-                    : 'available'
+                  ? 'locked'
+                  : 'available'
               }`"
               @click="selectLesson(lesson.id)"
             >
@@ -119,10 +115,10 @@ import {
   DRAGONLAND_MARKER_POSITIONS,
   DRAGONLAND_SNOWFLAKES,
   DRAGONLAND_SCROLL_DURATION,
-} from '@/constants/dragonland';
+} from "@/constants/dragonland";
 
 export default {
-  name: 'DragonlandMap',
+  name: "DragonlandMap",
 
   props: {
     lessons: {
@@ -143,7 +139,7 @@ export default {
     },
   },
 
-  emits: ['select-lesson', 'theme-toggle'],
+  emits: ["select-lesson", "theme-toggle"],
 
   data() {
     return {
@@ -170,7 +166,7 @@ export default {
   },
 
   mounted() {
-    window.addEventListener('resize', this.updateScrollArrows);
+    window.addEventListener("resize", this.updateScrollArrows);
 
     this.$nextTick(() => {
       this.updateScrollArrows();
@@ -178,13 +174,13 @@ export default {
   },
 
   beforeUnmount() {
-    window.removeEventListener('resize', this.updateScrollArrows);
+    window.removeEventListener("resize", this.updateScrollArrows);
     this.stopAutoScroll();
   },
 
   methods: {
     selectLesson(lessonId) {
-      this.$emit('select-lesson', lessonId);
+      this.$emit("select-lesson", lessonId);
     },
 
     updateScrollArrows() {
@@ -208,7 +204,7 @@ export default {
 
       container.scrollBy({
         left: direction * container.clientWidth * 0.7,
-        behavior: 'smooth',
+        behavior: "smooth",
       });
     },
 
@@ -221,7 +217,7 @@ export default {
       if (!scrollContainer || lessonIndex === -1) return;
 
       const marker =
-        scrollContainer.querySelectorAll('.lesson-marker')[lessonIndex];
+        scrollContainer.querySelectorAll(".lesson-marker")[lessonIndex];
 
       if (!marker) return;
 
@@ -266,8 +262,7 @@ export default {
             ? 4 * progress * progress * progress
             : 1 - Math.pow(-2 * progress + 2, 3) / 2;
 
-        scrollContainer.scrollLeft =
-          startPosition + distance * easedProgress;
+        scrollContainer.scrollLeft = startPosition + distance * easedProgress;
 
         if (progress < 1) {
           this.scrollAnimationFrame = requestAnimationFrame(animateScroll);
@@ -283,10 +278,9 @@ export default {
     startMapDrag(event) {
       if (event.button !== 0) return;
 
-      // Allow lesson markers and the theme toggle to receive normal clicks.
       if (
-        event.target.closest('.lesson-marker') ||
-        event.target.closest('.map-theme-toggle')
+        event.target.closest(".lesson-marker") ||
+        event.target.closest(".map-theme-toggle")
       ) {
         return;
       }
@@ -329,17 +323,25 @@ export default {
 .map-container {
   position: relative;
   width: 100%;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
 }
 
 .map-viewport {
   position: relative;
   width: 100%;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
 }
 
 .map-scroll {
+  display: flex;
+  align-items: center;
   width: 100%;
+  height: 100%;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
   border-radius: 22px;
@@ -353,62 +355,21 @@ export default {
   cursor: grabbing;
 }
 
-.map-scroll-arrow {
-  position: absolute;
-  z-index: 10;
-  bottom: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid rgb(213 196 229 / 90%);
-  border-radius: 50%;
-  background: rgb(255 255 255 / 94%);
-  color: #70538f;
-  font-family: inherit;
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 3px 10px rgb(65 46 85 / 20%);
-  transition:
-    background 0.2s ease,
-    transform 0.2s ease;
-}
-
-.map-scroll-arrow:hover {
-  background: #eee6f7;
-  transform: scale(1.1);
-}
-
-.map-scroll-arrow:focus-visible {
-  outline: 3px solid #70538f;
-  outline-offset: 3px;
-}
-
-.map-scroll-arrow-left {
-  left: 16px;
-}
-
-.map-scroll-arrow-right {
-  right: 16px;
-}
-
 .map {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  width: min(100%, calc((100dvh - 220px) * 1.499));
-  height: auto;
-  aspect-ratio: 1535 / 1024;
-  background-size: 100% 100%;
+  flex: 0 0 auto;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 3 / 2;
+  box-sizing: border-box;
   border: 3px solid #d9c9e9;
   border-radius: 22px;
   margin: 0 auto;
+  background-size: 100% 100%;
   background-repeat: no-repeat;
   background-position: center;
+  overflow: hidden;
 }
 
 .map-overlay {
@@ -424,8 +385,6 @@ export default {
   z-index: 5;
   right: 16px;
   top: 16px;
-  bottom: auto;
-  left: auto;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -439,9 +398,7 @@ export default {
   font-weight: 800;
   box-shadow: 0 3px 10px rgb(65 46 85 / 20%);
   cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    background 0.2s ease;
+  transition: transform 0.2s ease, background 0.2s ease;
   user-select: none;
 }
 
@@ -510,14 +467,12 @@ export default {
   font-size: 1.35rem;
   font-weight: 900;
   text-shadow: 0 1px 1px rgb(255 255 255 / 40%);
-  box-shadow:
-    inset 0 -3px 4px rgb(112 75 155 / 18%),
-    0 6px 0 #9878bc,
+  box-shadow: inset 0 -3px 4px rgb(112 75 155 / 18%), 0 6px 0 #9878bc,
     0 8px 9px rgb(65 46 85 / 22%);
 }
 
 .marker-icon::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 3px;
   left: 6px;
@@ -533,9 +488,7 @@ export default {
   border-color: rgb(74 132 64 / 20%);
   background: #d1e8c7;
   color: #4d8744;
-  box-shadow:
-    0 6px 0 #77a36c,
-    0 8px 9px rgb(65 85 46 / 20%);
+  box-shadow: 0 6px 0 #77a36c, 0 8px 9px rgb(65 85 46 / 20%);
 }
 
 .lesson-marker.current {
@@ -555,16 +508,12 @@ export default {
 @keyframes current-marker-glow {
   0%,
   100% {
-    box-shadow:
-      0 7px 0 #28776e,
-      0 0 0 4px rgb(72 169 155 / 30%),
+    box-shadow: 0 7px 0 #28776e, 0 0 0 4px rgb(72 169 155 / 30%),
       0 0 12px 6px rgb(72 169 155 / 45%);
   }
 
   50% {
-    box-shadow:
-      0 7px 0 #28776e,
-      0 0 0 6px rgb(100 210 190 / 45%),
+    box-shadow: 0 7px 0 #28776e, 0 0 0 6px rgb(100 210 190 / 45%),
       0 0 20px 10px rgb(72 169 155 / 65%);
   }
 }
@@ -573,16 +522,12 @@ export default {
   border-color: rgb(65 58 75 / 30%);
   background: #77717f;
   color: #ffffff;
-  box-shadow:
-    0 6px 0 #514b59,
-    0 8px 9px rgb(45 38 55 / 25%);
+  box-shadow: 0 6px 0 #514b59, 0 8px 9px rgb(45 38 55 / 25%);
 }
 
 .lesson-marker:active:not(:disabled) .marker-icon {
   transform: translateY(4px);
-  box-shadow:
-    0 2px 0 #9878bc,
-    0 3px 4px rgb(65 46 85 / 18%);
+  box-shadow: 0 2px 0 #9878bc, 0 3px 4px rgb(65 46 85 / 18%);
 }
 
 .marker-title {
@@ -620,15 +565,54 @@ export default {
   border-color: rgb(255 255 255 / 35%);
   background: #79aaa2;
   color: #ffffff;
-  box-shadow:
-    0 6px 0 #527f79,
-    0 8px 9px rgb(45 75 70 / 20%);
+  box-shadow: 0 6px 0 #527f79, 0 8px 9px rgb(45 75 70 / 20%);
 }
 
 .lesson-marker.locked .marker-title {
   border-color: #d5cddc;
   background: #eeeaf2;
   color: #81768c;
+}
+
+.map-scroll-arrow {
+  position: absolute;
+  z-index: 10;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgb(213 196 229 / 90%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 94%);
+  color: #70538f;
+  font-family: inherit;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgb(65 46 85 / 20%);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.map-scroll-arrow:hover {
+  background: #eee6f7;
+  transform: scale(1.1);
+}
+
+.map-scroll-arrow:focus-visible {
+  outline: 3px solid #70538f;
+  outline-offset: 3px;
+}
+
+.map-scroll-arrow-left {
+  left: 16px;
+}
+
+.map-scroll-arrow-right {
+  right: 16px;
 }
 
 .snowfall {
@@ -666,35 +650,16 @@ export default {
 
 @media (max-width: 650px) {
   .map-scroll {
-    width: 100%;
-    height: calc(100dvh - 130px);
-    min-height: 300px;
-    overflow-x: auto;
-    overflow-y: hidden;
     border-radius: 15px;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-x;
   }
 
   .map {
-    position: relative;
-    width: 850px;
-    min-width: 850px;
-    height: 567px;
-    aspect-ratio: auto;
     border-radius: 15px;
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
-    background-position: center;
   }
 
   .map-theme-toggle {
-    position: absolute;
-    z-index: 5;
     right: 12px;
     top: 12px;
-    bottom: auto;
-    left: auto;
     padding: 9px 12px;
     font-size: 0.76rem;
   }
@@ -713,52 +678,14 @@ export default {
   .map-scroll-arrow-right {
     right: 10px;
   }
-
-  .marker-title {
-    display: block;
-  }
-
-  .lesson-marker.current .marker-title {
-    display: block;
-    max-width: 76px;
-    padding: 3px 5px;
-    font-size: 0.58rem;
-  }
 }
 
-/* Mobile landscape — full-screen map, preserving aspect ratio */
 @media (max-height: 500px) and (orientation: landscape) {
-  .map-container {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-  }
-
-  .map-viewport {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-  }
-
   .map-scroll {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
     border-radius: 0;
-    touch-action: auto;
   }
 
   .map {
-    flex: 0 0 auto;
-    width: min(100vw, calc(100dvh * 1535 / 1024));
-    height: auto;
-    min-width: 0;
-    aspect-ratio: 1535 / 1024;
-    box-sizing: border-box;
-    margin: 0;
     border-radius: 0;
   }
 

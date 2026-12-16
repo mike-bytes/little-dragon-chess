@@ -1,14 +1,8 @@
 <template>
   <main class="dragonland-screen">
-    <ImageLoading
-      v-if="loading"
-      :message="loadingText"
-    />
+    <ImageLoading v-if="loading" :message="loadingText" />
 
-    <div
-      v-else
-      class="screen-content"
-    >
+    <div v-else class="screen-content">
       <DragonlandMap
         :lessons="lessons"
         :selected-id="selectedId"
@@ -18,60 +12,27 @@
         @theme-toggle="handleThemeToggle"
       />
 
-      <LessonCard
-        v-if="selectedLesson"
-        class="lesson-panel"
-        width="calc(100% - 48px)"
-        max-width="400px"
-        min-height="60px"
-        margin="16px auto 20px"
-        padding="8px 14px"
-        border-radius="18px"
-        background="rgb(255 255 255 / 94%)"
-        border="1px solid rgb(238 224 240 / 90%)"
-        shadow="0 3px 12px rgb(65 46 85 / 20%)"
-        layout="grid"
-        grid-template-columns="minmax(0, 1fr) auto"
-        align-items="center"
-        column-gap="12px"
-        content-display="contents"
-      >
-        <template #default>
-          <div class="lesson-panel-content">
-            <span class="panel-icon">
-              {{
-                chessPieces[
-                  lessons.indexOf(selectedLesson) % chessPieces.length
-                ]
-              }}
-            </span>
+      <div v-if="selectedLesson" class="lesson-panel">
+        <h2 class="lesson-panel-title">
+          {{ selectedLesson.title }}
+        </h2>
 
-            <div class="panel-details">
-              <h2>{{ selectedLesson.title }}</h2>
-              <p>{{ selectedLesson.description }}</p>
-            </div>
-          </div>
-
-          <button
-            class="start-button"
-            @click="$emit('select-lesson', selectedLesson.id)"
-          >
-            Start →
-          </button>
-        </template>
-      </LessonCard>
+        <button
+          class="start-button"
+          type="button"
+          @click="$emit('select-lesson', selectedLesson.id)"
+        >
+          Start →
+        </button>
+      </div>
     </div>
   </main>
 </template>
 
 <script>
-import {
-  DRAGONLAND_CHESS_PIECES,
-  DRAGONLAND_MAP_IMAGES,
-} from "@/constants/dragonland";
+import { DRAGONLAND_MAP_IMAGES } from "@/constants/dragonland";
 
 import DragonlandMap from "./DragonlandMap.vue";
-import LessonCard from "./lessons/LessonCard.vue";
 import ImageLoading from "./ImageLoading.vue";
 
 export default {
@@ -79,7 +40,6 @@ export default {
 
   components: {
     DragonlandMap,
-    LessonCard,
     ImageLoading,
   },
 
@@ -103,7 +63,6 @@ export default {
   data() {
     return {
       selectedId: this.currentLessonId,
-      chessPieces: DRAGONLAND_CHESS_PIECES,
       loading: true,
       loadedImages: {},
       imageLoadPromises: {},
@@ -150,7 +109,6 @@ export default {
     },
 
     isChristmasMap() {
-      // Preload the other map in the background after a theme change.
       this.preloadImage(this.otherMapImageName);
     },
   },
@@ -178,17 +136,14 @@ export default {
         return;
       }
 
-      // Preload the other map in the background after the current one is ready.
       this.preloadImage(this.otherMapImageName);
     },
 
     preloadImage(imageName) {
-      // Return immediately if this image has already loaded successfully.
       if (this.loadedImages[imageName]) {
         return Promise.resolve(true);
       }
 
-      // Reuse an existing request instead of loading the same image twice.
       if (this.imageLoadPromises[imageName]) {
         return this.imageLoadPromises[imageName];
       }
@@ -204,7 +159,6 @@ export default {
         };
 
         img.onerror = () => {
-          // Do not mark failed images as loaded.
           delete this.loadedImages[imageName];
           resolve(false);
         };
@@ -224,13 +178,11 @@ export default {
     async handleThemeToggle() {
       const targetImageName = this.otherMapImageName;
 
-      // If the target map is already loaded, switch immediately.
       if (this.loadedImages[targetImageName]) {
         this.$emit("christmas-theme-change", !this.isChristmasMap);
         return;
       }
 
-      // Otherwise, show loading and wait for the target map.
       this.loading = true;
 
       const loaded = await this.preloadImage(targetImageName);
@@ -250,62 +202,61 @@ export default {
 
 <style scoped>
 .dragonland-screen {
-  width: 100%;
+  position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   color: #494256;
 }
 
 .screen-content {
+  position: relative;
+  flex: 1;
   width: 100%;
   min-width: 0;
+  min-height: 0;
 }
 
-.lesson-panel-content {
-  grid-column: 1;
-  min-width: 0;
+.lesson-panel {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+
   display: flex;
   align-items: center;
-  gap: 9px;
+  justify-content: space-between;
+  gap: 16px;
+
+  width: min(320px, calc(100% - 32px));
+  padding: 10px 12px 10px 18px;
+
+  border: 1px solid rgb(238 224 240 / 90%);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 95%);
+  box-shadow: 0 4px 16px rgb(65 46 85 / 22%);
+
+  backdrop-filter: blur(8px);
 }
 
-.panel-icon {
-  flex-shrink: 0;
-  font-size: 2rem;
-}
-
-.panel-details {
+.lesson-panel-title {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.panel-details h2 {
-  margin: 0 0 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.9rem;
-}
-
-.panel-details p {
-  display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  color: #81788b;
-  font-size: 0.8rem;
-  line-height: 1.25;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  color: #57496c;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .start-button {
-  grid-column: 2;
   flex-shrink: 0;
-  padding: 12px 17px;
+  padding: 9px 17px;
   border: 0;
   border-radius: 22px;
   background: #9383b5;
@@ -314,10 +265,12 @@ export default {
   font-size: 0.85rem;
   font-weight: 800;
   cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .start-button:hover {
   background: #7f6fa2;
+  transform: translateY(-1px);
 }
 
 .start-button:focus-visible {
@@ -325,75 +278,21 @@ export default {
   outline-offset: 3px;
 }
 
-@media (max-width: 650px) {
+@media (max-width: 480px) {
   .lesson-panel {
-    width: calc(100% - 20px);
-    margin-top: 5px;
-    padding: 10px 12px;
-    column-gap: 8px;
+    bottom: 12px;
+    width: min(290px, calc(100% - 24px));
+    padding: 9px 10px 9px 14px;
+    gap: 10px;
+  }
+
+  .lesson-panel-title {
+    font-size: 0.85rem;
   }
 
   .start-button {
-    padding: 10px 12px;
-    font-size: 0.78rem;
-  }
-}
-
-@media (max-width: 380px) {
-  .lesson-panel {
-    padding: 9px 10px;
-  }
-
-  .panel-details h2 {
-    font-size: 0.9rem;
-  }
-
-  .panel-details p {
-    font-size: 0.72rem;
-  }
-
-  .start-button {
-    padding: 9px 10px;
-    font-size: 0.72rem;
-  }
-}
-
-/* Mobile landscape — full-screen map, preserving aspect ratio */
-@media (max-height: 500px) and (orientation: landscape) {
-  .dragonland-screen {
-    width: 100%;
-    height: 100dvh;
-    gap: 0;
-  }
-
-  .lesson-panel {
-    width: calc(100% - 16px);
-    max-width: 480px;
-    min-height: 54px;
-    margin: 8px auto;
-    padding: 6px 10px;
-    column-gap: 8px;
-  }
-
-  .panel-icon {
-    font-size: 1.5rem;
-  }
-
-  .panel-details {
-    height: 40px;
-  }
-
-  .panel-details h2 {
-    font-size: 0.9rem;
-  }
-
-  .panel-details p {
-    font-size: 0.7rem;
-  }
-
-  .start-button {
-    padding: 8px 12px;
-    font-size: 0.75rem;
+    padding: 8px 13px;
+    font-size: 0.8rem;
   }
 }
 </style>
