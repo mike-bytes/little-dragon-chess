@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite';
 import Vue from '@vitejs/plugin-vue';
 import { fileURLToPath } from 'url';
+import serviceWorkerPlugin from './scripts/vite-plugin-service-worker.js';
 
 export default defineConfig({
   base: '/little-dragon-chess/',
-  plugins: [Vue()],
+  plugins: [Vue(), serviceWorkerPlugin()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
