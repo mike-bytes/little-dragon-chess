@@ -71,32 +71,148 @@
 
         <div class="music-controls">
           <button
-            class="music-control-button"
+            class="music-control-button mode-button"
+            :class="{ 'is-active': shuffle }"
+            type="button"
+            :aria-label="shuffle ? 'Turn shuffle off' : 'Turn shuffle on'"
+            :aria-pressed="shuffle"
+            :title="shuffle ? 'Shuffle: on' : 'Shuffle: off'"
+            @click="$emit('toggle-shuffle')"
+          >
+            <svg
+              class="music-control-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M16 3h5v5" />
+              <path d="M4 20 21 3" />
+              <path d="M21 16v5h-5" />
+              <path d="m15 15 6 6" />
+              <path d="m4 4 5 5" />
+            </svg>
+          </button>
+
+          <button
+            class="music-control-button skip-button"
             type="button"
             aria-label="Previous song"
+            title="Previous song"
             @click="$emit('previous-track')"
           >
-            ⏮
+            <svg
+              class="music-control-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 20 9 12l10-8v16z" />
+              <path d="M5 19V5" />
+            </svg>
           </button>
 
           <button
             class="music-control-button play-button"
             type="button"
             :aria-label="musicEnabled ? 'Pause music' : 'Play music'"
+            :title="musicEnabled ? 'Pause music' : 'Play music'"
             @click="$emit('toggle-play')"
           >
-            <span :class="musicEnabled ? 'pause-icon' : 'play-icon'">
-              {{ musicEnabled ? PAUSE_ICON : "▶" }}
-            </span>
+            <svg
+              v-if="musicEnabled"
+              class="play-button-icon"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <rect
+                x="6"
+                y="4"
+                width="4"
+                height="16"
+                rx="1"
+              />
+              <rect
+                x="14"
+                y="4"
+                width="4"
+                height="16"
+                rx="1"
+              />
+            </svg>
+            <svg
+              v-else
+              class="play-button-icon play-button-icon-play"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z" />
+            </svg>
           </button>
 
           <button
-            class="music-control-button"
+            class="music-control-button skip-button"
             type="button"
             aria-label="Next song"
+            title="Next song"
             @click="$emit('next-track')"
           >
-            ⏭
+            <svg
+              class="music-control-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 4l10 8-10 8V4z" />
+              <path d="M19 5v14" />
+            </svg>
+          </button>
+
+          <button
+            class="music-control-button mode-button"
+            :class="{ 'is-active': repeatMode !== 'off' }"
+            type="button"
+            :aria-label="repeatLabel"
+            :aria-pressed="repeatMode !== 'off'"
+            :title="repeatLabel"
+            @click="$emit('cycle-repeat')"
+          >
+            <svg
+              class="music-control-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m17 2 4 4-4 4" />
+              <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+              <path d="m7 22-4-4 4-4" />
+              <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+            </svg>
+
+            <span
+              v-if="repeatMode === 'one'"
+              class="repeat-one-indicator"
+              aria-hidden="true"
+            >
+              1
+            </span>
           </button>
         </div>
 
@@ -157,6 +273,14 @@ export default {
       type: Boolean,
       default: false,
     },
+    shuffle: {
+      type: Boolean,
+      default: false,
+    },
+    repeatMode: {
+      type: String,
+      default: "off",
+    },
   },
 
   emits: [
@@ -165,6 +289,8 @@ export default {
     "next-track",
     "previous-track",
     "select-track",
+    "toggle-shuffle",
+    "cycle-repeat",
   ],
 
   data() {
@@ -177,6 +303,13 @@ export default {
   computed: {
     currentTrack() {
       return this.tracks[this.currentTrackIndex] ?? null;
+    },
+
+    repeatLabel() {
+      if (this.repeatMode === "one") return "Repeat: one song";
+      if (this.repeatMode === "all") return "Repeat: all songs";
+
+      return "Repeat: off";
     },
   },
 
@@ -440,6 +573,7 @@ export default {
 
 .music-controls {
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 12px;
   margin: 0 0 8px;
@@ -458,15 +592,90 @@ export default {
   font-size: 1.25rem;
 }
 
+.skip-button {
+  border: none;
+  background: transparent;
+  color: #a89ec4;
+  padding: 0;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.skip-button:hover {
+  color: #5c4d83;
+}
+
+.skip-button:active {
+  color: #8275a9;
+  transform: scale(0.92);
+}
+
+.skip-button .music-control-icon {
+  width: 22px;
+  height: 22px;
+}
+
 .play-button {
   width: 48px;
   height: 48px;
   background: #8275a9;
+  border-color: #8275a9;
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.play-button:hover {
+  background: #6f5f9c;
+  border-color: #6f5f9c;
+}
+
+.play-button:active {
+  transform: scale(0.95);
+}
+
+.play-button-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.play-button-icon-play {
+  margin-left: 2px;
+}
+
+.mode-button {
+  position: relative;
+  color: #8275a9;
+}
+
+.mode-button.is-active {
+  border-color: #8275a9;
+  background: #ede8f5;
+  color: #5c4d83;
+}
+
+.music-control-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.repeat-one-indicator {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #8275a9;
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .music-track-list {

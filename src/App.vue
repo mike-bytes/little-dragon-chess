@@ -22,10 +22,14 @@
       :current-track-index="currentTrackIndex"
       :lesson-title="currentLessonTheme"
       :christmas-mode="isChristmasTheme"
+      :shuffle="musicShuffle"
+      :repeat-mode="musicRepeatMode"
       @toggle-music="toggleMusic"
       @next-track="nextMusicTrack"
       @previous-track="previousMusicTrack"
       @select-track="selectMusicTrack"
+      @toggle-shuffle="toggleMusicShuffle"
+      @cycle-repeat="cycleMusicRepeat"
       @back="handleBack"
       @open-profile="openDragonProfile"
     />
@@ -214,6 +218,8 @@ export default {
       puzzleRatingState: null,
       companionState: "curious",
       musicEnabled: false,
+      musicShuffle: false,
+      musicRepeatMode: "off",
       isChristmasTheme: localStorage.getItem("isChristmasTheme") === "true",
       showExitConfirmation: false,
       isExitingApp: false,
@@ -565,6 +571,14 @@ export default {
 
     previousMusicTrack() {
       this.music.previousTrack();
+    },
+
+    toggleMusicShuffle() {
+      this.musicShuffle = this.music.toggleShuffle();
+    },
+
+    cycleMusicRepeat() {
+      this.musicRepeatMode = this.music.cycleRepeatMode();
     },
 
     handleChristmasThemeChange(isChristmas) {
