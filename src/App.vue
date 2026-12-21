@@ -361,8 +361,8 @@ export default {
         (trackIndex) => {
           this.currentTrackIndex = trackIndex;
         },
-        () => {
-          this.musicEnabled = false;
+        (isPlaying) => {
+          this.musicEnabled = isPlaying;
         }
       )
     );
@@ -554,28 +554,23 @@ export default {
 
     toggleMusic() {
       if (this.musicEnabled) {
-        this.musicEnabled = false;
         this.music.pause();
         return;
       }
 
-      this.musicEnabled = true;
       this.music.play();
     },
 
     selectMusicTrack(index) {
       this.music.selectTrack(index);
-      this.musicEnabled = true;
     },
 
     nextMusicTrack() {
       this.music.nextTrack();
-      this.musicEnabled = true;
     },
 
     previousMusicTrack() {
       this.music.previousTrack();
-      this.musicEnabled = true;
     },
 
     toggleMusicShuffle() {
