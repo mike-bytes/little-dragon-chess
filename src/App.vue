@@ -129,6 +129,12 @@
       />
     </main>
 
+    <UpdateNotification
+      :state="updateState"
+      @update="handleUpdateRequested"
+      @dismiss="handleUpdateDismissed"
+    />
+
     <ExitConfirmationModal
       :show="showExitConfirmation"
       :profile="dragonProfileState"
@@ -149,6 +155,7 @@ import PuzzleScreen from "./components/PuzzleScreen.vue";
 import DragonlandScreen from "./components/DragonlandScreen.vue";
 import ProfessorLesson from "./components/professor/ProfessorLesson.vue";
 import ExitConfirmationModal from "./components/ExitConfirmationModal.vue";
+import UpdateNotification from "./components/UpdateNotification.vue";
 
 import { PuzzleEngine } from "./services/puzzleEngine";
 import { PuzzleSessionService } from "./services/puzzleSessionService";
@@ -160,6 +167,12 @@ import { SoundService } from "./services/soundService";
 import { MusicService } from "./services/musicService";
 import { AppNavigationService } from "./services/appNavigationService";
 import { DragonCompanionService } from "./services/dragonCompanionService";
+import {
+  getUpdateBlocker,
+  getUpdateTabId,
+  ServiceWorkerUpdateManager,
+  UPDATE_CHANNEL_NAME,
+} from "./pwa/updateManager";
 
 import { LESSONS, LESSON_CONFIG } from "./lessons/lessonMetadata";
 import { LESSON_EXAMPLES } from "./lessons/lessonExamples";
@@ -175,6 +188,7 @@ export default {
     DragonlandScreen,
     ProfessorLesson,
     ExitConfirmationModal,
+    UpdateNotification,
   },
 
   data() {
@@ -215,6 +229,13 @@ export default {
         selectedStageIndex: 0,
       },
       currentTrackIndex: 0,
+      updateState: {
+        available: false,
+        applying: false,
+        deferred: false,
+        deferredReason: null,
+        error: null,
+      },
 
       // Tracks the opening animation for the current puzzle.
       puzzleOpeningPlayedSignature: null,
@@ -304,6 +325,11 @@ export default {
   watch: {
     currentScreen() {
       this.saveNavigationState();
+      this.updateManager?.maybeApplyPendingUpdate();
+    },
+
+    musicEnabled() {
+      this.updateManager?.maybeApplyPendingUpdate();
     },
 
     selectedLesson() {
@@ -359,6 +385,24 @@ export default {
 
     this.companion = markRaw(new DragonCompanionService());
 
+    this.updateManager = new ServiceWorkerUpdateManager({
+      getBlocker: () =>
+        getUpdateBlocker({
+          currentScreen: this.currentScreen,
+          musicEnabled: this.musicEnabled,
+        }),
+      onStateChange: (state) => {
+        this.updateState = state;
+      },
+      storage: window.localStorage,
+      tabId: getUpdateTabId(window.sessionStorage),
+      broadcast:
+        typeof BroadcastChannel !== "undefined"
+          ? new BroadcastChannel(UPDATE_CHANNEL_NAME)
+          : null,
+    });
+    this.updateManager.start();
+
     this.dragonProfile.load();
     this.puzzleRatings.load();
 
@@ -413,6 +457,7 @@ export default {
     window.removeEventListener("resize", this.handleResize);
     this.companion.destroy();
     this.music?.destroy();
+    this.updateManager?.destroy();
   },
 
   methods: {
@@ -478,6 +523,14 @@ export default {
 
     handleResize() {
       this.checkOrientation();
+    },
+
+    handleUpdateRequested() {
+      this.updateManager?.requestUpdate();
+    },
+
+    handleUpdateDismissed() {
+      this.updateManager?.dismiss();
     },
 
     handleStayInApp() {

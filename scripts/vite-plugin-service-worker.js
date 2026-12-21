@@ -54,6 +54,13 @@ self.addEventListener('activate', (event) => {
   // prevents old pages from requesting assets that only exist in the new cache.
 });
 
+self.addEventListener('message', (event) => {
+  // Only an explicit, user-approved request may activate a waiting worker.
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
 

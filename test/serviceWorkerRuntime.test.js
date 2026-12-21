@@ -56,10 +56,15 @@ function createHarness() {
   };
 
   const listeners = new Map();
+  let skipWaitingCalls = 0;
   const selfMock = {
     location: { origin: ORIGIN },
     addEventListener(type, handler) {
       listeners.set(type, handler);
+    },
+    skipWaiting() {
+      skipWaitingCalls += 1;
+      return Promise.resolve();
     },
   };
 
@@ -83,6 +88,9 @@ function createHarness() {
   return {
     cacheStorage,
     listeners,
+    get skipWaitingCalls() {
+      return skipWaitingCalls;
+    },
     goOffline() {
       networkError = new TypeError('offline');
     },
@@ -120,6 +128,10 @@ function navigationRequest() {
     mode: 'navigate',
     destination: 'document',
   };
+}
+
+function runMessageEvent(harness, data) {
+  harness.listeners.get('message')({ data });
 }
 
 describe('service worker runtime', () => {
@@ -190,5 +202,24 @@ describe('service worker runtime', () => {
     });
 
     assert.equal(response, undefined);
+  });
+
+  it('never skips waiting automatically during install or activate', async () => {
+    const harness = createHarness();
+
+    await runLifecycleEvent(harness, 'install');
+    await runLifecycleEvent(harness, 'activate');
+
+    assert.equal(harness.skipWaitingCalls, 0);
+  });
+
+  it('only skips waiting after an explicit SKIP_WAITING message', async () => {
+    const harness = createHarness();
+
+    runMessageEvent(harness, { type: 'SOMETHING_ELSE' });
+    assert.equal(harness.skipWaitingCalls, 0);
+
+    runMessageEvent(harness, { type: 'SKIP_WAITING' });
+    assert.equal(harness.skipWaitingCalls, 1);
   });
 });
