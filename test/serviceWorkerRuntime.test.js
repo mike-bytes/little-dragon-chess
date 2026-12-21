@@ -1,0 +1,194 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { createServiceWorkerSource } from '../scripts/vite-plugin-service-worker.js';
+
+const ORIGIN = 'https://little-dragon.test';
+const BASE_PATH = '/little-dragon-chess/';
+const BASE_URL = ORIGIN + BASE_PATH;
+const INDEX_URL = BASE_URL + 'index.html';
+const CACHE_PREFIX = 'little-dragon-chess';
+const CACHE_NAME = 'little-dragon-chess-test';
+const PRECACHE_URLS = [INDEX_URL, BASE_URL + 'assets/app.js'];
+
+function createHarness() {
+  const cacheStorage = new Map();
+  let networkError = null;
+  let networkResponse = (request) => new Response(String(request));
+
+  const fetchMock = async (request) => {
+    if (networkError) throw networkError;
+    return networkResponse(request);
+  };
+
+  const openCache = (name) => {
+    if (!cacheStorage.has(name)) cacheStorage.set(name, new Map());
+
+    const entries = cacheStorage.get(name);
+
+    return {
+      async add(url) {
+        const response = await fetchMock(url);
+        entries.set(String(url), response.clone());
+      },
+      async addAll(urls) {
+        for (const url of urls) {
+          await this.add(url);
+        }
+      },
+    };
+  };
+
+  const cachesMock = {
+    open: async (name) => openCache(name),
+    keys: async () => [...cacheStorage.keys()],
+    delete: async (name) => cacheStorage.delete(name),
+    match: async (request) => {
+      const key =
+        typeof request === 'string' ? new URL(request, ORIGIN).href : request.url;
+
+      for (const entries of cacheStorage.values()) {
+        if (entries.has(key)) return entries.get(key);
+      }
+
+      return undefined;
+    },
+  };
+
+  const listeners = new Map();
+  const selfMock = {
+    location: { origin: ORIGIN },
+    addEventListener(type, handler) {
+      listeners.set(type, handler);
+    },
+  };
+
+  const source = createServiceWorkerSource({
+    base: BASE_PATH,
+    cachePrefix: CACHE_PREFIX,
+    cacheName: CACHE_NAME,
+    precacheUrls: PRECACHE_URLS,
+  });
+
+  vm.runInNewContext(source, {
+    self: selfMock,
+    caches: cachesMock,
+    fetch: fetchMock,
+    Response,
+    URL,
+    Promise,
+    console: { warn() {} },
+  });
+
+  return {
+    cacheStorage,
+    listeners,
+    goOffline() {
+      networkError = new TypeError('offline');
+    },
+    setNetworkResponse(responseFactory) {
+      networkResponse = responseFactory;
+    },
+  };
+}
+
+function runLifecycleEvent(harness, type) {
+  const pending = [];
+  harness.listeners.get(type)({
+    waitUntil(promise) {
+      pending.push(promise);
+    },
+  });
+  return Promise.all(pending);
+}
+
+function runFetchEvent(harness, request) {
+  let responsePromise;
+  harness.listeners.get('fetch')({
+    request,
+    respondWith(promise) {
+      responsePromise = promise;
+    },
+  });
+  return responsePromise;
+}
+
+function navigationRequest() {
+  return {
+    method: 'GET',
+    url: BASE_URL,
+    mode: 'navigate',
+    destination: 'document',
+  };
+}
+
+describe('service worker runtime', () => {
+  it('precaches the shell and removes only old Little Dragon caches', async () => {
+    const harness = createHarness();
+
+    harness.cacheStorage.set(CACHE_PREFIX + '-old', new Map());
+    harness.cacheStorage.set('unrelated-cache', new Map());
+
+    await runLifecycleEvent(harness, 'install');
+
+    const installed = harness.cacheStorage.get(CACHE_NAME);
+    assert.deepEqual([...installed.keys()].sort(), [...PRECACHE_URLS].sort());
+
+    await runLifecycleEvent(harness, 'activate');
+
+    assert.equal(harness.cacheStorage.has(CACHE_PREFIX + '-old'), false);
+    assert.equal(harness.cacheStorage.has('unrelated-cache'), true);
+    assert.equal(harness.cacheStorage.has(CACHE_NAME), true);
+  });
+
+  it('serves the cached app shell when navigation fails offline', async () => {
+    const harness = createHarness();
+    await runLifecycleEvent(harness, 'install');
+    harness.goOffline();
+
+    const response = await runFetchEvent(harness, navigationRequest());
+
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), INDEX_URL);
+  });
+
+  it('uses the network for HTML first and keeps the cached shell intact', async () => {
+    const harness = createHarness();
+    await runLifecycleEvent(harness, 'install');
+    harness.setNetworkResponse(() => new Response('fresh deployment'));
+
+    const response = await runFetchEvent(harness, navigationRequest());
+
+    assert.equal(await response.text(), 'fresh deployment');
+    assert.equal(await harness.cacheStorage.get(CACHE_NAME).get(INDEX_URL).text(), INDEX_URL);
+  });
+
+  it('returns a graceful offline response for uncached assets', async () => {
+    const harness = createHarness();
+    await runLifecycleEvent(harness, 'install');
+    harness.goOffline();
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: BASE_URL + 'assets/not-cached.js',
+      mode: 'same-origin',
+      destination: 'script',
+    });
+
+    assert.equal(response.status, 503);
+  });
+
+  it('does not intercept music requests', async () => {
+    const harness = createHarness();
+    await runLifecycleEvent(harness, 'install');
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: BASE_URL + 'audio/original/baby-dragons1.mp3',
+      mode: 'no-cors',
+      destination: 'audio',
+    });
+
+    assert.equal(response, undefined);
+  });
+});
