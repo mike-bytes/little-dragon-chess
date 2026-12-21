@@ -36,7 +36,7 @@ export const MUSIC_TRACKS = {
 
   christmas: [
     {
-      title: "Dragons Around the Tree Tonight",
+      title: "Christmas Little Dragons Around the Tree Tonight",
       file: "christmas/christmas-little-dragons1.mp3",
     },
     {
@@ -48,8 +48,12 @@ export const MUSIC_TRACKS = {
       file: "christmas/santas-dragon-town-visit.mp3",
     },
     {
-      title: "Checkmate, Cinnamon, Holiday!",
+      title: "Little Dragons Light the Way",
       file: "christmas/checkmate-cinnamon2.mp3",
+    },
+    {
+      title: "Checkmate on Boxing Day",
+      file: "christmas/checkmate-on-boxing-day2.mp3",
     },
     {
       title: "The Small Red Pawn",
