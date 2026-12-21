@@ -37,7 +37,7 @@
     <main
       class="main-content"
       :class="{
-        'main-content--scrollable': currentScreen === 'dragon-profile',
+        'main-content--fullscreen': currentScreen === 'dragon-introduction',
       }"
     >
       <DragonIntroduction
@@ -1078,34 +1078,60 @@ export default {
 }
 
 .main-content {
+  --main-pad-y: 16px;
+  --main-pad-x: 16px;
+  --main-pad-bottom: 24px;
+
   flex: 1;
   min-height: 0;
   width: 100%;
   max-width: 1400px;
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 16px 16px 24px;
+  padding:
+    var(--main-pad-y)
+    max(var(--main-pad-x), env(safe-area-inset-right, 0px))
+    calc(var(--main-pad-bottom) + env(safe-area-inset-bottom, 0px))
+    max(var(--main-pad-x), env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   gap: 12px;
-  overflow: hidden;
-}
-
-.main-content--scrollable {
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+
+  /* Top-align by default; centre only when the browser supports safe centring. */
+  justify-content: flex-start;
+}
+
+@supports (justify-content: safe center) {
+  .main-content {
+    /* `safe` keeps overflowing content top-aligned and scrollable. */
+    justify-content: safe center;
+  }
+}
+
+/* The dragon introduction has no header, so it owns the top safe-area inset. */
+.main-content--fullscreen {
+  padding-top: calc(var(--main-pad-y) + env(safe-area-inset-top, 0px));
 }
 
 @media (max-width: 650px) {
   .main-content {
-    padding: 8px 12px 12px;
+    --main-pad-y: 8px;
+    --main-pad-x: 12px;
+    --main-pad-bottom: 12px;
+
     gap: 8px;
   }
 }
 
 @media (max-width: 380px) {
   .main-content {
-    padding: 5px 10px 8px;
+    --main-pad-y: 5px;
+    --main-pad-x: 10px;
+    --main-pad-bottom: 8px;
+
     gap: 6px;
   }
 }

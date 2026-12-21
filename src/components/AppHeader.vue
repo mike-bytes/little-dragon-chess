@@ -163,12 +163,18 @@ export default {
 
 <style scoped>
 .app-header {
-  height: 50px;
+  --header-pad-x: 14px;
+
+  height: calc(50px + env(safe-area-inset-top, 0px));
   display: flex;
   align-items: center;
   background: #8275a9;
   color: white;
-  padding: 0 14px;
+  padding:
+    env(safe-area-inset-top, 0px)
+    max(var(--header-pad-x), env(safe-area-inset-right, 0px))
+    0
+    max(var(--header-pad-x), env(safe-area-inset-left, 0px));
 }
 
 .header-content {
@@ -317,7 +323,7 @@ export default {
 
 @media (max-width: 480px) {
   .app-header {
-    padding: 0 10px;
+    --header-pad-x: 10px;
   }
 
   .header-content,
