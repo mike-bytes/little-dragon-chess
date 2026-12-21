@@ -50,11 +50,15 @@
     :current-track-index="currentTrackIndex"
     :music-enabled="musicEnabled"
     :christmas-mode="christmasMode"
+    :shuffle="shuffle"
+    :repeat-mode="repeatMode"
     @close="isMusicModalOpen = false"
     @toggle-play="$emit('toggle-music')"
     @next-track="$emit('next-track')"
     @previous-track="$emit('previous-track')"
     @select-track="$emit('select-track', $event)"
+    @toggle-shuffle="$emit('toggle-shuffle')"
+    @cycle-repeat="$emit('cycle-repeat')"
   />
 </template>
 
@@ -98,6 +102,14 @@ export default {
       type: Boolean,
       default: false,
     },
+    shuffle: {
+      type: Boolean,
+      default: false,
+    },
+    repeatMode: {
+      type: String,
+      default: "off",
+    },
   },
 
   emits: [
@@ -107,6 +119,8 @@ export default {
     "next-track",
     "previous-track",
     "select-track",
+    "toggle-shuffle",
+    "cycle-repeat",
   ],
 
   data() {
