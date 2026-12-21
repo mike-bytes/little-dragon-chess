@@ -1,0 +1,31 @@
+{
+  "name": "Little Dragon",
+  "short_name": "Little Dragon",
+  "description": "Learn chess and solve puzzles with your dragon companion in Little Dragon Chess.",
+  "start_url": "/little-dragon-chess/",
+  "scope": "/little-dragon-chess/",
+  "display": "standalone",
+  "background_color": "#1e1b2e",
+  "theme_color": "#1e1b2e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/little-dragon-chess/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/little-dragon-chess/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/little-dragon-chess/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
