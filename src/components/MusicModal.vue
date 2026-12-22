@@ -68,13 +68,15 @@
         <p
           ref="trackTitleContainer"
           class="current-track"
-          :class="{ 'is-scrolling': titleMarqueeActive }"
         >
           <span
             ref="trackTitle"
             :key="currentTrack?.file || currentTrackIndex"
             class="current-track-title"
-            :class="{ 'is-marquee': titleMarqueeActive }"
+            :class="{
+              'is-marquee': titleMarqueeActive,
+              'is-paused': !musicEnabled,
+            }"
           >
             {{ currentTrack?.title || "No track selected" }}
           </span>
@@ -311,6 +313,7 @@ export default {
       titleMarqueeActive: false,
       titleMarqueeRequestId: 0,
       resizeTimer: null,
+      resizeObserver: null,
       PAUSE_ICON,
     };
   },
@@ -322,6 +325,10 @@ export default {
 
     currentTrackTitle() {
       return this.currentTrack?.title || "No track selected";
+    },
+
+    titleMarqueeKey() {
+      return `${this.currentTrackIndex}:${this.currentTrackTitle}`;
     },
 
     repeatLabel() {
@@ -338,11 +345,12 @@ export default {
         this.openModal();
       } else {
         this.restoreFocus();
+        this.disconnectResizeObserver();
         this.resetTitleMarquee();
       }
     },
 
-    currentTrackTitle() {
+    titleMarqueeKey() {
       this.updateTitleMarquee();
     },
   },
@@ -357,6 +365,7 @@ export default {
 
   beforeUnmount() {
     window.removeEventListener("resize", this.handleResize);
+    this.disconnectResizeObserver();
     this.resetTitleMarquee();
     this.restoreFocus();
   },
@@ -368,6 +377,7 @@ export default {
       await nextTick();
 
       this.$refs.closeButton?.focus();
+      this.observeTitleContainer();
       this.updateTitleMarquee();
     },
 
@@ -379,6 +389,26 @@ export default {
         clearTimeout(this.resizeTimer);
         this.resizeTimer = null;
       }
+    },
+
+    observeTitleContainer() {
+      const container = this.$refs.trackTitleContainer;
+
+      if (typeof ResizeObserver === "undefined" || !container) {
+        return;
+      }
+
+      if (!this.resizeObserver) {
+        this.resizeObserver = new ResizeObserver(this.handleResize);
+      }
+
+      this.resizeObserver.disconnect();
+      this.resizeObserver.observe(container);
+    },
+
+    disconnectResizeObserver() {
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = null;
     },
 
     handleResize() {
@@ -421,12 +451,10 @@ export default {
         return;
       }
 
-      title.style.whiteSpace = "nowrap";
       const metrics = getTitleMarqueeMetrics(
-        container.clientWidth,
-        title.scrollWidth
+        container.clientHeight,
+        title.scrollHeight
       );
-      title.style.whiteSpace = "";
 
       if (!metrics || this.prefersReducedMotion()) {
         return;
@@ -661,14 +689,12 @@ export default {
 
 .current-track {
   margin: 6px 0;
+  height: 1.4em;
+  line-height: 1.4;
   overflow: hidden;
   color: #8275a9;
   font-weight: 700;
   text-align: center;
-}
-
-.current-track.is-scrolling {
-  text-align: left;
 }
 
 .current-track-title {
@@ -677,26 +703,28 @@ export default {
 }
 
 .current-track-title.is-marquee {
-  max-width: none;
-  white-space: nowrap;
-  animation: track-title-marquee var(--marquee-duration, 12s) ease-in-out
-    infinite;
+  animation: track-title-marquee-vertical var(--marquee-duration, 12s)
+    ease-in-out infinite;
 }
 
-@keyframes track-title-marquee {
+.current-track-title.is-marquee.is-paused {
+  animation-play-state: paused;
+}
+
+@keyframes track-title-marquee-vertical {
   0%,
   10% {
-    transform: translateX(0);
+    transform: translateY(0);
   }
 
   45%,
   55% {
-    transform: translateX(var(--marquee-distance, 0));
+    transform: translateY(var(--marquee-distance, 0));
   }
 
   90%,
   100% {
-    transform: translateX(0);
+    transform: translateY(0);
   }
 }
 
@@ -857,6 +885,14 @@ export default {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .current-track {
+    height: auto;
+  }
+
+  .current-track-title.is-marquee {
+    animation: none;
+  }
+
   .music-note {
     animation: none;
     opacity: 1;
