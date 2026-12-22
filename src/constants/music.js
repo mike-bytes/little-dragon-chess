@@ -21,6 +21,14 @@ export const MUSIC_TRACKS = {
       file: "original/little-dragon-chess1.mp3",
     },
     {
+      title: "Tiny Dragons, Paddle and Play",
+      file: "original/tiny-dragons-paddle-and-play2.mp3",
+    },
+    {
+      title: "At the Chessboard Park",
+      file: "original/at-the-chessboard-park.mp3",
+    },
+    {
       title: "Dragons on the Board",
       file: "original/dragons-on-the-board.mp3",
     },
@@ -54,6 +62,10 @@ export const MUSIC_TRACKS = {
     {
       title: "Checkmate on Boxing Day",
       file: "christmas/checkmate-on-boxing-day2.mp3",
+    },
+    {
+      title: "Dragons on the Lake",
+      file: "christmas/dragons-on-the-lake.mp3",
     },
     {
       title: "The Small Red Pawn",
