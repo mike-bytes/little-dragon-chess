@@ -65,19 +65,8 @@
           </div>
         </div>
 
-        <p
-          ref="trackTitleContainer"
-          class="current-track"
-        >
-          <span
-            ref="trackTitle"
-            :key="currentTrack?.file || currentTrackIndex"
-            class="current-track-title"
-            :class="{
-              'is-marquee': titleMarqueeActive,
-              'is-paused': !musicEnabled,
-            }"
-          >
+        <p class="current-track">
+          <span class="current-track-title">
             {{ currentTrack?.title || "No track selected" }}
           </span>
         </p>
@@ -229,7 +218,10 @@
           </button>
         </div>
 
-        <ul class="music-track-list">
+        <ul
+          ref="trackList"
+          class="music-track-list"
+        >
           <li
             v-for="(track, index) in tracks"
             :key="track.file"
@@ -259,7 +251,7 @@
 
 <script>
 import { nextTick } from "vue";
-import { getTitleMarqueeMetrics } from "../services/trackTitleMarquee.js";
+import { getTrackListScrollTarget } from "../services/trackListScroll.js";
 
 const PAUSE_ICON = "||";
 
@@ -310,10 +302,7 @@ export default {
   data() {
     return {
       previouslyFocusedElement: null,
-      titleMarqueeActive: false,
-      titleMarqueeRequestId: 0,
-      resizeTimer: null,
-      resizeObserver: null,
+      trackListScrollRequestId: 0,
       PAUSE_ICON,
     };
   },
@@ -323,12 +312,8 @@ export default {
       return this.tracks[this.currentTrackIndex] ?? null;
     },
 
-    currentTrackTitle() {
-      return this.currentTrack?.title || "No track selected";
-    },
-
-    titleMarqueeKey() {
-      return `${this.currentTrackIndex}:${this.currentTrackTitle}`;
+    currentTrackKey() {
+      return `${this.currentTrackIndex}:${this.currentTrack?.file ?? ""}`;
     },
 
     repeatLabel() {
@@ -345,28 +330,21 @@ export default {
         this.openModal();
       } else {
         this.restoreFocus();
-        this.disconnectResizeObserver();
-        this.resetTitleMarquee();
       }
     },
 
-    titleMarqueeKey() {
-      this.updateTitleMarquee();
+    currentTrackKey() {
+      this.scrollActiveTrackIntoView();
     },
   },
 
   mounted() {
-    window.addEventListener("resize", this.handleResize);
-
     if (this.isOpen) {
       this.openModal();
     }
   },
 
   beforeUnmount() {
-    window.removeEventListener("resize", this.handleResize);
-    this.disconnectResizeObserver();
-    this.resetTitleMarquee();
     this.restoreFocus();
   },
 
@@ -377,49 +355,7 @@ export default {
       await nextTick();
 
       this.$refs.closeButton?.focus();
-      this.observeTitleContainer();
-      this.updateTitleMarquee();
-    },
-
-    resetTitleMarquee() {
-      this.titleMarqueeRequestId += 1;
-      this.titleMarqueeActive = false;
-
-      if (this.resizeTimer) {
-        clearTimeout(this.resizeTimer);
-        this.resizeTimer = null;
-      }
-    },
-
-    observeTitleContainer() {
-      const container = this.$refs.trackTitleContainer;
-
-      if (typeof ResizeObserver === "undefined" || !container) {
-        return;
-      }
-
-      if (!this.resizeObserver) {
-        this.resizeObserver = new ResizeObserver(this.handleResize);
-      }
-
-      this.resizeObserver.disconnect();
-      this.resizeObserver.observe(container);
-    },
-
-    disconnectResizeObserver() {
-      this.resizeObserver?.disconnect();
-      this.resizeObserver = null;
-    },
-
-    handleResize() {
-      if (this.resizeTimer) {
-        clearTimeout(this.resizeTimer);
-      }
-
-      this.resizeTimer = setTimeout(() => {
-        this.resizeTimer = null;
-        this.updateTitleMarquee();
-      }, 150);
+      this.scrollActiveTrackIntoView({ smooth: false });
     },
 
     prefersReducedMotion() {
@@ -429,10 +365,8 @@ export default {
       );
     },
 
-    async updateTitleMarquee() {
-      const requestId = ++this.titleMarqueeRequestId;
-
-      this.titleMarqueeActive = false;
+    async scrollActiveTrackIntoView({ smooth = true } = {}) {
+      const requestId = ++this.trackListScrollRequestId;
 
       if (!this.isOpen) {
         return;
@@ -440,29 +374,35 @@ export default {
 
       await nextTick();
 
-      if (requestId !== this.titleMarqueeRequestId || !this.isOpen) {
+      if (requestId !== this.trackListScrollRequestId || !this.isOpen) {
         return;
       }
 
-      const container = this.$refs.trackTitleContainer;
-      const title = this.$refs.trackTitle;
+      const list = this.$refs.trackList;
+      const item = list?.querySelector(".music-track-item-selected");
 
-      if (!container || !title) {
+      if (!list || !item) {
         return;
       }
 
-      const metrics = getTitleMarqueeMetrics(
-        container.clientHeight,
-        title.scrollHeight
-      );
+      const listRect = list.getBoundingClientRect();
+      const itemRect = item.getBoundingClientRect();
+      const target = getTrackListScrollTarget({
+        listHeight: list.clientHeight,
+        itemTop: itemRect.top - listRect.top + list.scrollTop,
+        itemHeight: itemRect.height,
+        scrollTop: list.scrollTop,
+        scrollHeight: list.scrollHeight,
+      });
 
-      if (!metrics || this.prefersReducedMotion()) {
+      if (target === null) {
         return;
       }
 
-      title.style.setProperty("--marquee-distance", `-${metrics.distance}px`);
-      title.style.setProperty("--marquee-duration", `${metrics.duration}s`);
-      this.titleMarqueeActive = true;
+      list.scrollTo({
+        top: target,
+        behavior: smooth && !this.prefersReducedMotion() ? "smooth" : "auto",
+      });
     },
 
     restoreFocus() {
@@ -689,8 +629,6 @@ export default {
 
 .current-track {
   margin: 6px 0;
-  height: 1.4em;
-  line-height: 1.4;
   overflow: hidden;
   color: #8275a9;
   font-weight: 700;
@@ -700,32 +638,6 @@ export default {
 .current-track-title {
   display: inline-block;
   max-width: 100%;
-}
-
-.current-track-title.is-marquee {
-  animation: track-title-marquee-vertical var(--marquee-duration, 12s)
-    ease-in-out infinite;
-}
-
-.current-track-title.is-marquee.is-paused {
-  animation-play-state: paused;
-}
-
-@keyframes track-title-marquee-vertical {
-  0%,
-  10% {
-    transform: translateY(0);
-  }
-
-  45%,
-  55% {
-    transform: translateY(var(--marquee-distance, 0));
-  }
-
-  90%,
-  100% {
-    transform: translateY(0);
-  }
 }
 
 .music-controls {
@@ -885,14 +797,6 @@ export default {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .current-track {
-    height: auto;
-  }
-
-  .current-track-title.is-marquee {
-    animation: none;
-  }
-
   .music-note {
     animation: none;
     opacity: 1;
