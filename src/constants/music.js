@@ -37,7 +37,7 @@ export const MUSIC_TRACKS = {
       file: "original/move-by-move.mp3",
     },
     {
-      title: "Dragonland Chess Adventure",
+      title: "Dragonland",
       file: "original/dragonland-chess-adventure1.mp3",
     },
   ],
@@ -52,7 +52,7 @@ export const MUSIC_TRACKS = {
       file: "christmas/little-dragons-check-and-cheer1.mp3",
     },
     {
-      title: "Ho Ho Ho Through the Dragon Town",
+      title: "Ho-Ho-Ho Through the Dragon Town",
       file: "christmas/santas-dragon-town-visit.mp3",
     },
     {
@@ -64,7 +64,7 @@ export const MUSIC_TRACKS = {
       file: "christmas/checkmate-on-boxing-day2.mp3",
     },
     {
-      title: "Dragons on the Lake",
+      title: "Dragons on the Frozen Lake",
       file: "christmas/dragons-on-the-lake.mp3",
     },
     {
