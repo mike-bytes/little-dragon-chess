@@ -66,7 +66,9 @@
         </div>
 
         <p class="current-track">
-          {{ currentTrack?.title || "No track selected" }}
+          <span class="current-track-title">
+            {{ currentTrack?.title || "No track selected" }}
+          </span>
         </p>
 
         <div class="music-controls">
@@ -216,7 +218,10 @@
           </button>
         </div>
 
-        <ul class="music-track-list">
+        <ul
+          ref="trackList"
+          class="music-track-list"
+        >
           <li
             v-for="(track, index) in tracks"
             :key="track.file"
@@ -246,6 +251,7 @@
 
 <script>
 import { nextTick } from "vue";
+import { getTrackListScrollTarget } from "../services/trackListScroll.js";
 
 const PAUSE_ICON = "||";
 
@@ -296,6 +302,7 @@ export default {
   data() {
     return {
       previouslyFocusedElement: null,
+      trackListScrollRequestId: 0,
       PAUSE_ICON,
     };
   },
@@ -303,6 +310,10 @@ export default {
   computed: {
     currentTrack() {
       return this.tracks[this.currentTrackIndex] ?? null;
+    },
+
+    currentTrackKey() {
+      return `${this.currentTrackIndex}:${this.currentTrack?.file ?? ""}`;
     },
 
     repeatLabel() {
@@ -320,6 +331,10 @@ export default {
       } else {
         this.restoreFocus();
       }
+    },
+
+    currentTrackKey() {
+      this.scrollActiveTrackIntoView();
     },
   },
 
@@ -340,6 +355,54 @@ export default {
       await nextTick();
 
       this.$refs.closeButton?.focus();
+      this.scrollActiveTrackIntoView({ smooth: false });
+    },
+
+    prefersReducedMotion() {
+      return (
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      );
+    },
+
+    async scrollActiveTrackIntoView({ smooth = true } = {}) {
+      const requestId = ++this.trackListScrollRequestId;
+
+      if (!this.isOpen) {
+        return;
+      }
+
+      await nextTick();
+
+      if (requestId !== this.trackListScrollRequestId || !this.isOpen) {
+        return;
+      }
+
+      const list = this.$refs.trackList;
+      const item = list?.querySelector(".music-track-item-selected");
+
+      if (!list || !item) {
+        return;
+      }
+
+      const listRect = list.getBoundingClientRect();
+      const itemRect = item.getBoundingClientRect();
+      const target = getTrackListScrollTarget({
+        listHeight: list.clientHeight,
+        itemTop: itemRect.top - listRect.top + list.scrollTop,
+        itemHeight: itemRect.height,
+        scrollTop: list.scrollTop,
+        scrollHeight: list.scrollHeight,
+      });
+
+      if (target === null) {
+        return;
+      }
+
+      list.scrollTo({
+        top: target,
+        behavior: smooth && !this.prefersReducedMotion() ? "smooth" : "auto",
+      });
     },
 
     restoreFocus() {
@@ -566,9 +629,15 @@ export default {
 
 .current-track {
   margin: 6px 0;
+  overflow: hidden;
   color: #8275a9;
   font-weight: 700;
   text-align: center;
+}
+
+.current-track-title {
+  display: inline-block;
+  max-width: 100%;
 }
 
 .music-controls {

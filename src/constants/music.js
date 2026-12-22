@@ -25,7 +25,7 @@ export const MUSIC_TRACKS = {
       file: "original/tiny-dragons-paddle-and-play2.mp3",
     },
     {
-      title: "At the Chessboard Park",
+      title: "A Day at the Chessboard Park",
       file: "original/at-the-chessboard-park.mp3",
     },
     {
