@@ -65,8 +65,19 @@
           </div>
         </div>
 
-        <p class="current-track">
-          {{ currentTrack?.title || "No track selected" }}
+        <p
+          ref="trackTitleContainer"
+          class="current-track"
+          :class="{ 'is-scrolling': titleMarqueeActive }"
+        >
+          <span
+            ref="trackTitle"
+            :key="currentTrack?.file || currentTrackIndex"
+            class="current-track-title"
+            :class="{ 'is-marquee': titleMarqueeActive }"
+          >
+            {{ currentTrack?.title || "No track selected" }}
+          </span>
         </p>
 
         <div class="music-controls">
@@ -246,6 +257,7 @@
 
 <script>
 import { nextTick } from "vue";
+import { getTitleMarqueeMetrics } from "../services/trackTitleMarquee.js";
 
 const PAUSE_ICON = "||";
 
@@ -296,6 +308,9 @@ export default {
   data() {
     return {
       previouslyFocusedElement: null,
+      titleMarqueeActive: false,
+      titleMarqueeRequestId: 0,
+      resizeTimer: null,
       PAUSE_ICON,
     };
   },
@@ -303,6 +318,10 @@ export default {
   computed: {
     currentTrack() {
       return this.tracks[this.currentTrackIndex] ?? null;
+    },
+
+    currentTrackTitle() {
+      return this.currentTrack?.title || "No track selected";
     },
 
     repeatLabel() {
@@ -319,17 +338,26 @@ export default {
         this.openModal();
       } else {
         this.restoreFocus();
+        this.resetTitleMarquee();
       }
+    },
+
+    currentTrackTitle() {
+      this.updateTitleMarquee();
     },
   },
 
   mounted() {
+    window.addEventListener("resize", this.handleResize);
+
     if (this.isOpen) {
       this.openModal();
     }
   },
 
   beforeUnmount() {
+    window.removeEventListener("resize", this.handleResize);
+    this.resetTitleMarquee();
     this.restoreFocus();
   },
 
@@ -340,6 +368,73 @@ export default {
       await nextTick();
 
       this.$refs.closeButton?.focus();
+      this.updateTitleMarquee();
+    },
+
+    resetTitleMarquee() {
+      this.titleMarqueeRequestId += 1;
+      this.titleMarqueeActive = false;
+
+      if (this.resizeTimer) {
+        clearTimeout(this.resizeTimer);
+        this.resizeTimer = null;
+      }
+    },
+
+    handleResize() {
+      if (this.resizeTimer) {
+        clearTimeout(this.resizeTimer);
+      }
+
+      this.resizeTimer = setTimeout(() => {
+        this.resizeTimer = null;
+        this.updateTitleMarquee();
+      }, 150);
+    },
+
+    prefersReducedMotion() {
+      return (
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      );
+    },
+
+    async updateTitleMarquee() {
+      const requestId = ++this.titleMarqueeRequestId;
+
+      this.titleMarqueeActive = false;
+
+      if (!this.isOpen) {
+        return;
+      }
+
+      await nextTick();
+
+      if (requestId !== this.titleMarqueeRequestId || !this.isOpen) {
+        return;
+      }
+
+      const container = this.$refs.trackTitleContainer;
+      const title = this.$refs.trackTitle;
+
+      if (!container || !title) {
+        return;
+      }
+
+      title.style.whiteSpace = "nowrap";
+      const metrics = getTitleMarqueeMetrics(
+        container.clientWidth,
+        title.scrollWidth
+      );
+      title.style.whiteSpace = "";
+
+      if (!metrics || this.prefersReducedMotion()) {
+        return;
+      }
+
+      title.style.setProperty("--marquee-distance", `-${metrics.distance}px`);
+      title.style.setProperty("--marquee-duration", `${metrics.duration}s`);
+      this.titleMarqueeActive = true;
     },
 
     restoreFocus() {
@@ -566,9 +661,43 @@ export default {
 
 .current-track {
   margin: 6px 0;
+  overflow: hidden;
   color: #8275a9;
   font-weight: 700;
   text-align: center;
+}
+
+.current-track.is-scrolling {
+  text-align: left;
+}
+
+.current-track-title {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.current-track-title.is-marquee {
+  max-width: none;
+  white-space: nowrap;
+  animation: track-title-marquee var(--marquee-duration, 12s) ease-in-out
+    infinite;
+}
+
+@keyframes track-title-marquee {
+  0%,
+  10% {
+    transform: translateX(0);
+  }
+
+  45%,
+  55% {
+    transform: translateX(var(--marquee-distance, 0));
+  }
+
+  90%,
+  100% {
+    transform: translateX(0);
+  }
 }
 
 .music-controls {
