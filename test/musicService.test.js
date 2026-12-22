@@ -149,7 +149,7 @@ function createService() {
       playbackErrorDetails.push(error);
     },
     (index) => trackChanges.push(index),
-    (isPlaying) => playbackStates.push(isPlaying)
+    (isPlaying) => playbackStates.push(isPlaying),
   );
 
   return {
@@ -308,7 +308,7 @@ describe("musicService", () => {
       () => {},
       () => {
         stopped = true;
-      }
+      },
     );
 
     service.setTheme(false, false);
@@ -385,12 +385,8 @@ describe("musicService", () => {
   });
 
   it("reports media errors with diagnostics and clears playback state", () => {
-    const {
-      service,
-      playbackErrors,
-      playbackErrorDetails,
-      playbackStates,
-    } = createService();
+    const { service, playbackErrors, playbackErrorDetails, playbackStates } =
+      createService();
 
     service.audio.emit("playing");
     service.audio.error = { code: 4, message: "Unsupported audio source" };
@@ -399,10 +395,7 @@ describe("musicService", () => {
     assert.deepEqual(playbackStates, [true, false]);
     assert.equal(playbackErrors.length, 1);
     assert.equal(playbackErrorDetails[0].code, 4);
-    assert.equal(
-      playbackErrorDetails[0].message,
-      "Unsupported audio source"
-    );
+    assert.equal(playbackErrorDetails[0].message, "Unsupported audio source");
   });
 
   it("keeps App music state synchronized with MusicService events", () => {
@@ -416,7 +409,7 @@ describe("musicService", () => {
       () => {},
       (isPlaying) => {
         appState.musicEnabled = isPlaying;
-      }
+      },
     );
 
     service.audio.emit("playing");
@@ -525,7 +518,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/check-snack-checkmate-someday1.mp3`
+      `${BASE_URL}audio/original/chess-match-treat.mp3`,
     );
 
     service.audio.resolvePendingPlay();
@@ -554,7 +547,7 @@ describe("musicService", () => {
     await flush();
 
     assert.deepEqual(playbackErrors, []);
-    assert.equal(service.currentTrack.title, "Chess Match Treat");
+    assert.equal(service.currentTrack.title, "Chess-Match Treat");
   });
 
   it("does not reload the audio when selecting the same track", async () => {
@@ -570,7 +563,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/baby-dragons1.mp3`
+      `${BASE_URL}audio/original/baby-dragons1.mp3`,
     );
 
     assert.deepEqual(trackChanges, [0, 0]);
@@ -606,7 +599,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/check-snack-checkmate-someday1.mp3`
+      `${BASE_URL}audio/original/chess-match-treat.mp3`,
     );
   });
 
@@ -624,7 +617,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/waiting-by-the-door1.mp3`
+      `${BASE_URL}audio/original/waiting-by-the-door1.mp3`,
     );
 
     assert.deepEqual(playbackErrors, []);
@@ -664,7 +657,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/christmas/christmas-little-dragons1.mp3`
+      `${BASE_URL}audio/christmas/two-dragons-one-december.mp3`,
     );
   });
 
