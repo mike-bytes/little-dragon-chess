@@ -5,12 +5,16 @@ export const MUSIC_TRACKS = {
       file: "original/baby-dragons1.mp3",
     },
     {
-      title: "Chess Match Treat",
-      file: "original/check-snack-checkmate-someday1.mp3",
+      title: "Chess-Match Treat",
+      file: "original/chess-match-treat.mp3",
     },
     {
       title: "Waiting by the Door",
       file: "original/waiting-by-the-door1.mp3",
+    },
+    {
+      title: "Sweet and Salty Snacks",
+      file: "original/sweet-and-salty-snacks.mp3",
     },
     {
       title: "Your Move, Dragon!",
@@ -29,55 +33,51 @@ export const MUSIC_TRACKS = {
       file: "original/at-the-chessboard-park.mp3",
     },
     {
-      title: "Dragons on the Board",
-      file: "original/dragons-on-the-board.mp3",
-    },
-    {
-      title: "Move by Move",
-      file: "original/move-by-move.mp3",
-    },
-    {
       title: "Dragonland",
       file: "original/dragonland-chess-adventure1.mp3",
+    },
+    {
+      title: "The Warmest Room",
+      file: "original/the-warmest-room.mp3",
     },
   ],
 
   christmas: [
     {
-      title: "Christmas Little Dragons Around the Tree Tonight",
+      title: "Two Dragons, One December",
+      file: "christmas/two-dragons-one-december.mp3",
+    },
+    {
+      title: "Two Tiny Dragons and Santa Claws",
+      file: "christmas/two-tiny-dragons.mp3",
+    },
+    {
+      title: "Christmas Dragons Around the Tree Tonight",
       file: "christmas/christmas-little-dragons1.mp3",
     },
     {
-      title: "Little Dragons Check and Cheer",
-      file: "christmas/little-dragons-check-and-cheer1.mp3",
+      title: "Christmas is Here!",
+      file: "christmas/christmas-is-here.mp3",
     },
     {
       title: "Ho-Ho-Ho Through the Dragon Town",
       file: "christmas/santas-dragon-town-visit.mp3",
     },
     {
-      title: "Little Dragons Light the Way",
-      file: "christmas/checkmate-cinnamon2.mp3",
+      title: "Little Dragon Chess Club",
+      file: "christmas/little-dragons-check-and-cheer1.mp3",
     },
     {
-      title: "Checkmate on Boxing Day",
+      title: "Boxing Day Beats",
       file: "christmas/checkmate-on-boxing-day2.mp3",
     },
     {
-      title: "Dragons on the Frozen Lake",
+      title: "Chess on Ice",
       file: "christmas/dragons-on-the-lake.mp3",
     },
     {
-      title: "The Small Red Pawn",
-      file: "christmas/the-small-red-pawn.mp3",
-    },
-    {
-      title: "Eli and the Dragon",
-      file: "christmas/eli-and-the-dragon.mp3",
-    },
-    {
-      title: "The Dragon's Chess Tree",
-      file: "christmas/the-dragons-chess-tree.mp3",
+      title: "Checkmate, Cinnamon, Holiday!",
+      file: "christmas/checkmate-cinnamon2.mp3",
     },
     {
       title: "Castle Christmas Fair",
