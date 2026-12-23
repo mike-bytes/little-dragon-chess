@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -65,6 +67,11 @@ describe("offline content manifest", () => {
     for (const file of [...classic.files, ...christmas.files]) {
       assert.ok(file.size > 0);
       assert.equal(file.shellCached, false);
+      // Hash must match the real file so changed songs are detected.
+      const expected = createHash("sha256")
+        .update(readFileSync(new URL(`../public/${file.path}`, import.meta.url)))
+        .digest("hex");
+      assert.equal(file.hash, expected);
     }
   });
 

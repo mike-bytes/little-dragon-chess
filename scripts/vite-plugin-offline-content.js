@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { MUSIC_TRACKS, MUSIC_STATION } from "../src/constants/music.js";
@@ -62,6 +63,9 @@ function createFileEntry(publicDir, relativePath, shellFiles) {
   return {
     path: toPosixPath(relativePath),
     size: stats.size,
+    // Content hash lets clients detect a replaced file at the same URL
+    // without relying on (unreliable) modification times.
+    hash: createHash("sha256").update(readFileSync(absolutePath)).digest("hex"),
     shellCached: shellFiles.has(toPosixPath(relativePath)),
   };
 }

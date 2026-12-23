@@ -1,5 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 
 import {
   computeAvailableStorage,
@@ -530,6 +533,258 @@ describe("offline content service", () => {
     const storage = await service.getStorageInfo();
     assert.equal(storage.quota, 1000);
     assert.equal(storage.available, 600);
+
+    service.destroy();
+  });
+
+  it("removes cached files that are no longer in any collection", async () => {
+    const removedUrl = BASE_URL + "audio/removed-song.mp3";
+    const cacheStorage = createCacheStorage({
+      [OFFLINE_CACHE_NAME]: new Map([
+        [BASE_URL + "audio/classic-1.mp3", new Response("12345")],
+        [removedUrl, new Response("stale")],
+      ]),
+      [SHELL_CACHE_NAME]: new Map([[removedUrl, new Response("shell copy")]]),
+    });
+    const { service, calls } = createService({ cacheStorage });
+
+    const collections = await service.load();
+    const classic = collections.find(
+      (c) => c.id === OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+
+    const offlineCache = cacheStorage.caches.get(OFFLINE_CACHE_NAME);
+    assert.equal(await offlineCache.match(removedUrl), undefined);
+    assert.ok(await offlineCache.match(BASE_URL + "audio/classic-1.mp3"));
+    // The PWA shell cache is never touched by reconciliation.
+    assert.ok(
+      await cacheStorage.caches.get(SHELL_CACHE_NAME).match(removedUrl)
+    );
+    // Sizes/status are recalculated against the current collection only.
+    assert.equal(classic.storedBytes, 5);
+    assert.equal(classic.downloadedBytes, 5);
+    assert.equal(classic.status, OFFLINE_STATUS.NOT_DOWNLOADED);
+
+    // The stale (now removed) track must not be attempted or block download.
+    const result = await service.download(
+      OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+    assert.equal(result.status, OFFLINE_STATUS.DOWNLOADED);
+    assert.equal(calls.some((call) => call.url === removedUrl), false);
+
+    service.destroy();
+  });
+
+  it("picks up tracks added to the manifest on reload", async () => {
+    let manifest = createManifest();
+    const fetchFn = async (url, options = {}) => {
+      if (url === MANIFEST_URL) {
+        return new Response(JSON.stringify(manifest), { status: 200 });
+      }
+      const content = {
+        [BASE_URL + "audio/classic-1.mp3"]: "12345",
+        [BASE_URL + "audio/classic-2.mp3"]: "1234567",
+        [BASE_URL + "audio/classic-3.mp3"]: "123",
+      };
+      return content[url]
+        ? new Response(content[url], { status: 200 })
+        : new Response("missing", { status: 404 });
+    };
+    const { service } = createService({ fetchFn });
+    await service.load();
+    await service.download(OFFLINE_COLLECTION_ID.MUSIC_CLASSIC);
+    assert.equal(
+      service.getCollection(OFFLINE_COLLECTION_ID.MUSIC_CLASSIC).status,
+      OFFLINE_STATUS.DOWNLOADED
+    );
+
+    manifest = createManifest();
+    manifest.collections[0].files.push({
+      path: "audio/classic-3.mp3",
+      size: 3,
+      shellCached: false,
+    });
+
+    const collections = await service.load();
+    const classic = collections.find(
+      (c) => c.id === OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+    assert.equal(classic.totalBytes, 15);
+    assert.equal(classic.status, OFFLINE_STATUS.NOT_DOWNLOADED);
+    assert.equal(classic.downloadedBytes, 12);
+
+    const result = await service.download(
+      OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+    assert.equal(result.status, OFFLINE_STATUS.DOWNLOADED);
+    assert.equal(result.downloadedBytes, 15);
+
+    service.destroy();
+  });
+
+  it("re-downloads a cached file whose size changed at the same URL", async () => {
+    const audioUrl = BASE_URL + "audio/classic-1.mp3";
+    const cacheStorage = createCacheStorage({
+      [OFFLINE_CACHE_NAME]: new Map([[audioUrl, new Response("old-version!")]]),
+    });
+    const { service, calls } = createService({ cacheStorage });
+    await service.load();
+
+    const offlineCache = cacheStorage.caches.get(OFFLINE_CACHE_NAME);
+    assert.equal(await offlineCache.match(audioUrl), undefined);
+
+    const result = await service.download(
+      OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+    assert.equal(result.status, OFFLINE_STATUS.DOWNLOADED);
+    assert.ok(calls.some((call) => call.url === audioUrl));
+    assert.equal(await (await offlineCache.match(audioUrl)).text(), "12345");
+
+    service.destroy();
+  });
+
+  it("detects a same-size content change via the manifest hash", async () => {
+    const manifest = createManifest();
+    manifest.collections[0].files[0].hash = sha256("12345");
+    manifest.collections[0].files[1].hash = sha256("1234567");
+
+    const cacheStorage = createCacheStorage({
+      [OFFLINE_CACHE_NAME]: new Map([
+        [BASE_URL + "audio/classic-1.mp3", new Response("99999")],
+        [BASE_URL + "audio/classic-2.mp3", new Response("1234567")],
+      ]),
+    });
+    const { service } = createService({ manifest, cacheStorage });
+
+    const collections = await service.load();
+    const classic = collections.find(
+      (c) => c.id === OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+
+    // classic-1 changed (same size, different bytes) -> evicted;
+    // classic-2 unchanged -> preserved.
+    assert.equal(classic.downloadedBytes, 7);
+    assert.equal(classic.status, OFFLINE_STATUS.NOT_DOWNLOADED);
+    const offlineCache = cacheStorage.caches.get(OFFLINE_CACHE_NAME);
+    assert.equal(
+      await offlineCache.match(BASE_URL + "audio/classic-1.mp3"),
+      undefined
+    );
+    assert.ok(await offlineCache.match(BASE_URL + "audio/classic-2.mp3"));
+
+    const result = await service.download(
+      OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+    assert.equal(result.status, OFFLINE_STATUS.DOWNLOADED);
+
+    service.destroy();
+  });
+
+  it("keeps a valid hash-verified download without re-fetching", async () => {
+    const manifest = createManifest();
+    manifest.collections[0].files[0].hash = sha256("12345");
+    manifest.collections[0].files[1].hash = sha256("1234567");
+
+    const cacheStorage = createCacheStorage({
+      [OFFLINE_CACHE_NAME]: new Map([
+        [BASE_URL + "audio/classic-1.mp3", new Response("12345")],
+        [BASE_URL + "audio/classic-2.mp3", new Response("1234567")],
+      ]),
+    });
+    const { service, calls } = createService({ manifest, cacheStorage });
+    await service.load();
+
+    const classic = service.getCollection(OFFLINE_COLLECTION_ID.MUSIC_CLASSIC);
+    assert.equal(classic.status, OFFLINE_STATUS.DOWNLOADED);
+
+    await service.download(OFFLINE_COLLECTION_ID.MUSIC_CLASSIC);
+    assert.equal(
+      calls.some((call) => call.url.includes("classic-")),
+      false
+    );
+
+    service.destroy();
+  });
+
+  it("does not delete a track shared with another collection on remove", async () => {
+    const manifest = createManifest();
+    manifest.collections.push({
+      id: OFFLINE_COLLECTION_ID.MUSIC_CHRISTMAS,
+      type: "music",
+      station: "christmas",
+      label: "Christmas station",
+      description: "Christmas music",
+      files: [
+        { path: "audio/classic-1.mp3", size: 5, shellCached: false },
+        { path: "audio/christmas-1.mp3", size: 4, shellCached: false },
+      ],
+    });
+    const fetchFn = async (url, options = {}) => {
+      if (url === MANIFEST_URL) {
+        return new Response(JSON.stringify(manifest), { status: 200 });
+      }
+      const bodies = {
+        [BASE_URL + "audio/classic-1.mp3"]: "12345",
+        [BASE_URL + "audio/classic-2.mp3"]: "1234567",
+        [BASE_URL + "audio/christmas-1.mp3"]: "4444",
+      };
+      return bodies[url]
+        ? new Response(bodies[url], { status: 200 })
+        : new Response("missing", { status: 404 });
+    };
+    const { service, cacheStorage } = createService({ fetchFn });
+    await service.load();
+    await service.download(OFFLINE_COLLECTION_ID.MUSIC_CLASSIC);
+    await service.download(OFFLINE_COLLECTION_ID.MUSIC_CHRISTMAS);
+
+    await service.remove(OFFLINE_COLLECTION_ID.MUSIC_CLASSIC);
+
+    const offlineCache = cacheStorage.caches.get(OFFLINE_CACHE_NAME);
+    // Shared file survives for Christmas; unshared Classic file is gone.
+    assert.ok(await offlineCache.match(BASE_URL + "audio/classic-1.mp3"));
+    assert.equal(
+      await offlineCache.match(BASE_URL + "audio/classic-2.mp3"),
+      undefined
+    );
+    assert.equal(
+      service.getCollection(OFFLINE_COLLECTION_ID.MUSIC_CHRISTMAS).status,
+      OFFLINE_STATUS.DOWNLOADED
+    );
+
+    service.destroy();
+  });
+
+  it("does not clobber an in-progress download when reloading", async () => {
+    let fetchStarted;
+    const started = new Promise((resolve) => (fetchStarted = resolve));
+    const { service } = createService({
+      fetchFn: async (url, options = {}) => {
+        if (url === MANIFEST_URL) {
+          return new Response(JSON.stringify(createManifest()));
+        }
+        fetchStarted();
+        return new Promise((resolve, reject) => {
+          options.signal?.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError"))
+          );
+        });
+      },
+    });
+    await service.load();
+    const download = service.download(OFFLINE_COLLECTION_ID.MUSIC_CLASSIC);
+    await started;
+
+    // Reloading (panel reopen) must preserve the running download.
+    const collections = await service.load();
+    assert.equal(
+      collections.find((c) => c.id === OFFLINE_COLLECTION_ID.MUSIC_CLASSIC)
+        .status,
+      OFFLINE_STATUS.DOWNLOADING
+    );
+
+    service.cancel(OFFLINE_COLLECTION_ID.MUSIC_CLASSIC);
+    const result = await download;
+    assert.equal(result.status, OFFLINE_STATUS.NOT_DOWNLOADED);
 
     service.destroy();
   });

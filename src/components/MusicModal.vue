@@ -762,7 +762,9 @@ export default {
     },
 
     async loadOfflineContent() {
-      if (this.offlineLoading || this.offlineCollections.length) return;
+      // Always re-fetch the manifest and reconcile the cache: collections
+      // loaded earlier may predate tracks being added/removed/changed.
+      if (this.offlineLoading) return;
 
       this.offlineLoading = true;
       this.offlineLoadError = null;
@@ -789,12 +791,7 @@ export default {
 
       this.$nextTick(() => this.$refs.offlinePanelClose?.focus());
 
-      if (!this.offlineCollections.length) {
-        this.loadOfflineContent();
-      } else {
-        this.syncOfflineState();
-        this.refreshOfflineStorage();
-      }
+      this.loadOfflineContent();
     },
 
     closeOfflinePanel() {

@@ -168,7 +168,24 @@ function isDocumentRequest(request, url) {
   );
 }
 
+function isOfflineManifestRequest(url) {
+  return url.pathname.endsWith('/offline-manifest.json');
+}
+
 async function handleRequest(request, url) {
+  // The offline manifest describes the *current* build's collections. It is
+  // precached with the shell, so serving the cached copy would make the app
+  // try to download tracks that have since been removed (and miss new ones).
+  // Always go to the network first; fall back to any cached copy offline.
+  if (isOfflineManifestRequest(url)) {
+    try {
+      return await fetch(request);
+    } catch (error) {
+      const cached = await caches.match(request);
+      return cached || offlineResponse();
+    }
+  }
+
   if (isDocumentRequest(request, url)) {
     // Network first so a new deployment is discovered as soon as it is online.
     // The precached index is only an offline fallback for this worker's build.
