@@ -100,7 +100,9 @@ export function validateOfflineManifest(manifest) {
         typeof file.path !== "string" ||
         !file.path ||
         !Number.isFinite(file.size) ||
-        file.size < 0
+        file.size < 0 ||
+        (file.hash !== undefined &&
+          (typeof file.hash !== "string" || !file.hash))
       ) {
         throw new Error(`Invalid file in offline collection ${collection.id}`);
       }
@@ -169,13 +171,32 @@ function isPartialResponse(response) {
   );
 }
 
-function createStoredResponse(buffer, response) {
+export const OFFLINE_CONTENT_HASH_HEADER = "x-offline-content-hash";
+
+async function computeContentHash(buffer) {
+  if (!globalThis.crypto?.subtle?.digest) return null;
+
+  try {
+    const digest = await globalThis.crypto.subtle.digest(
+      "SHA-256",
+      buffer instanceof ArrayBuffer ? buffer : buffer.buffer
+    );
+    return [...new Uint8Array(digest)]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+  } catch {
+    return null;
+  }
+}
+
+function createStoredResponse(buffer, response, hash) {
   const headers = new Headers(response.headers);
 
   headers.delete("content-encoding");
   // A complete download must never keep the range metadata of a partial one.
   headers.delete("content-range");
   headers.set("content-length", String(buffer.byteLength));
+  if (hash) headers.set(OFFLINE_CONTENT_HASH_HEADER, hash);
 
   // Always store a complete response. Cache.put() rejects 206 responses.
   return new Response(buffer, {
@@ -185,7 +206,23 @@ function createStoredResponse(buffer, response) {
   });
 }
 
-async function getCachedSize(cache, url, fallbackSize) {
+async function deleteCached(cache, url) {
+  try {
+    await cache.delete(url);
+  } catch {
+    // Ignore cleanup failures; the entry is simply treated as missing.
+  }
+}
+
+/**
+ * Return the stored size only if the cached response still matches the
+ * manifest entry for this URL. A file whose contents changed at the same
+ * URL (different size, or different hash when the manifest provides one)
+ * is evicted so it is re-downloaded instead of reported as up to date.
+ */
+async function getCachedSize(cache, url, file) {
+  const expectedSize = file?.size ?? 0;
+  const expectedHash = file?.hash ?? null;
   const response = await cache.match(url);
 
   if (!response) return null;
@@ -193,20 +230,59 @@ async function getCachedSize(cache, url, fallbackSize) {
   // Partial responses left behind by older downloads (or by playback) are not
   // usable offline content and must not count as a completed file.
   if (isPartialResponse(response)) {
-    try {
-      await cache.delete(url);
-    } catch {
-      // Ignore cleanup failures; the entry is simply treated as missing.
-    }
-
+    await deleteCached(cache, url);
     return null;
   }
 
-  const contentLength = Number(response.headers.get("content-length"));
+  const headerLength = Number(response.headers.get("content-length"));
+  const hasHeaderLength =
+    response.headers.get("content-length") !== null &&
+    Number.isFinite(headerLength) &&
+    headerLength >= 0;
 
-  return Number.isFinite(contentLength) && contentLength >= 0
-    ? contentLength
-    : fallbackSize;
+  let storedSize = hasHeaderLength ? headerLength : null;
+  let bodyBuffer = null;
+
+  const needsBody = expectedHash || storedSize === null;
+  if (needsBody) {
+    try {
+      bodyBuffer = await response.clone().arrayBuffer();
+      storedSize = bodyBuffer.byteLength;
+    } catch {
+      bodyBuffer = null;
+    }
+  }
+
+  if (storedSize === null) {
+    // Size unknown (and body unreadable): fall back to the manifest size only
+    // when there is nothing to verify against.
+    return expectedHash ? null : file?.size ?? 0;
+  }
+
+  if (expectedSize > 0 && storedSize !== expectedSize) {
+    await deleteCached(cache, url);
+    return null;
+  }
+
+  if (expectedHash) {
+    const storedHash = response.headers.get(OFFLINE_CONTENT_HASH_HEADER);
+    if (storedHash) {
+      if (storedHash.toLowerCase() !== expectedHash.toLowerCase()) {
+        await deleteCached(cache, url);
+        return null;
+      }
+    } else if (bodyBuffer) {
+      // Downloads stored before hashes were recorded have no header; verify
+      // the actual bytes so a same-size replacement is still detected.
+      const actualHash = await computeContentHash(bodyBuffer);
+      if (actualHash && actualHash.toLowerCase() !== expectedHash.toLowerCase()) {
+        await deleteCached(cache, url);
+        return null;
+      }
+    }
+  }
+
+  return storedSize;
 }
 
 /**
@@ -244,7 +320,9 @@ export class OfflineContentService {
 
     try {
       const response = await this.fetchFn(this.manifestUrl, {
-        cache: "no-cache",
+        // The manifest must always reflect the current build, never a
+        // precached/HTTP-cached copy from a previous deployment.
+        cache: "no-store",
       });
 
       if (!response.ok) {
@@ -265,10 +343,26 @@ export class OfflineContentService {
   }
 
   createEntries() {
+    const previous = this.entries;
     this.entries = new Map();
 
     for (const collection of this.manifest.collections) {
       const downloadBytes = getCollectionDownloadSize(collection);
+      const existing = previous.get(collection.id);
+
+      // Reloading the manifest (e.g. reopening the panel) must not clobber a
+      // download that is currently running for a collection that still
+      // exists; its controller/promise keep working against the new files.
+      if (existing?.status === OFFLINE_STATUS.DOWNLOADING && existing.promise) {
+        existing.type = collection.type;
+        existing.station = collection.station ?? null;
+        existing.label = collection.label;
+        existing.description = collection.description;
+        existing.files = collection.files;
+        existing.totalBytes = downloadBytes;
+        this.entries.set(collection.id, existing);
+        continue;
+      }
 
       this.entries.set(collection.id, {
         id: collection.id,
@@ -288,6 +382,50 @@ export class OfflineContentService {
     }
   }
 
+  /** URLs required by the current manifest, across every collection. */
+  getCurrentFileUrls() {
+    const urls = new Set();
+
+    for (const entry of this.entries.values()) {
+      for (const file of entry.files ?? []) {
+        urls.add(this.getFileUrl(file));
+      }
+    }
+
+    return urls;
+  }
+
+  /**
+   * Delete cached entries in the dedicated offline cache that no longer
+   * belong to any current collection (removed/renamed tracks, obsolete
+   * collections). Files belonging to a download in progress under a
+   * previous manifest are left alone until that download settles.
+   * Only this service's own cache is touched — never PWA shell caches.
+   */
+  async reconcileCache(cache) {
+    if (!cache?.keys) return;
+
+    const keep = this.getCurrentFileUrls();
+
+    for (const entry of this.entries.values()) {
+      if (entry.status !== OFFLINE_STATUS.DOWNLOADING) continue;
+      for (const file of entry.files ?? []) keep.add(this.getFileUrl(file));
+    }
+
+    let keys;
+    try {
+      keys = await cache.keys();
+    } catch {
+      return;
+    }
+
+    for (const key of keys ?? []) {
+      const url = typeof key === "string" ? key : key?.url;
+      if (!url || keep.has(url)) continue;
+      await deleteCached(cache, key);
+    }
+  }
+
   async getCache() {
     if (!this.cacheStorage?.open) return null;
 
@@ -302,6 +440,8 @@ export class OfflineContentService {
     const cache = await this.getCache();
 
     if (!cache) return this.getCollections();
+
+    await this.reconcileCache(cache);
 
     for (const entry of this.entries.values()) {
       if (entry.status === OFFLINE_STATUS.DOWNLOADING) continue;
@@ -329,7 +469,7 @@ export class OfflineContentService {
 
     for (const file of files) {
       const url = this.getFileUrl(file);
-      const size = await getCachedSize(cache, url, file.size);
+      const size = await getCachedSize(cache, url, file);
 
       if (size === null) continue;
 
@@ -435,7 +575,7 @@ export class OfflineContentService {
           }
 
           const url = this.getFileUrl(file);
-          const cachedSize = await getCachedSize(cache, url, file.size);
+          const cachedSize = await getCachedSize(cache, url, file);
 
           if (cachedSize !== null) {
             entry.downloadedBytes += file.size || 0;
@@ -496,7 +636,23 @@ export class OfflineContentService {
             );
           }
 
-          const stored = createStoredResponse(buffer, response);
+          const actualHash = await computeContentHash(buffer);
+
+          if (
+            file.hash &&
+            actualHash &&
+            actualHash.toLowerCase() !== file.hash.toLowerCase()
+          ) {
+            throw new Error(
+              `Could not download ${file.path}: the server returned different content than expected. Please try again.`
+            );
+          }
+
+          const stored = createStoredResponse(
+            buffer,
+            response,
+            actualHash ?? file.hash ?? null
+          );
 
           await cache.put(url, stored);
           entry.storedBytes += buffer.byteLength;
@@ -563,8 +719,21 @@ export class OfflineContentService {
     const cache = await this.getCache();
 
     if (cache) {
+      // A file shared with another current collection must survive removing
+      // this one; Classic/Christmas remain independent otherwise.
+      const stillNeeded = new Set();
+      for (const other of this.entries.values()) {
+        if (other.id === id) continue;
+        for (const file of other.files ?? []) {
+          stillNeeded.add(this.getFileUrl(file));
+        }
+      }
+
       for (const file of entry.files) {
-        await cache.delete(this.getFileUrl(file));
+        const url = this.getFileUrl(file);
+        if (!stillNeeded.has(url)) {
+          await cache.delete(url);
+        }
       }
     }
 

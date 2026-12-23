@@ -355,6 +355,37 @@ describe('service worker runtime', () => {
     assert.equal(await response.text(), '[{"id":"offline"}]');
   });
 
+  it('fetches the offline manifest from the network instead of the precache', async () => {
+    const harness = createHarness();
+    const manifestUrl = BASE_URL + 'offline-manifest.json';
+    harness.cacheStorage.set(
+      CACHE_NAME,
+      new Map([[manifestUrl, new Response('{"stale":true}')]])
+    );
+    harness.setNetworkResponse(
+      () => new Response('{"collections":["music-classic"]}')
+    );
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: manifestUrl,
+      mode: 'same-origin',
+      destination: '',
+    });
+
+    assert.equal(await response.text(), '{"collections":["music-classic"]}');
+
+    // Offline, the cached manifest is still usable as a fallback.
+    harness.goOffline();
+    const offlineResponse = await runFetchEvent(harness, {
+      method: 'GET',
+      url: manifestUrl,
+      mode: 'same-origin',
+      destination: '',
+    });
+    assert.equal(await offlineResponse.text(), '{"stale":true}');
+  });
+
   it('never skips waiting automatically during install or activate', async () => {
     const harness = createHarness();
 
