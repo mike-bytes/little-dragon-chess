@@ -430,17 +430,20 @@ export default {
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
-  color: var(--app-text, #494256);
+  color: #494256;
   font-size: 0.9rem;
   line-height: 1.4;
 }
 
+/*
+ * Only decorative colours change with the Christmas theme. Text colours keep
+ * the Dragon Profile palette (headings #604b7e, muted copy #81788b, body
+ * #494256) so they stay consistent across themes.
+ */
 .settings-screen--christmas {
   --settings-card: #fffdfb;
   --settings-border: #f0dcd2;
-  --settings-muted: #8a5a5f;
   --settings-accent: #3f6b52;
-  --settings-accent-strong: #8f3b42;
   --settings-soft: #fff1ea;
 }
 
