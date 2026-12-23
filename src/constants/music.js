@@ -76,12 +76,12 @@ export const MUSIC_TRACKS = {
       file: "original/at-the-chessboard-park.mp3",
     },
     {
-      title: "Dragonland",
-      file: "original/dragonland-chess-adventure1.mp3",
-    },
-    {
       title: "The Warmest Room",
       file: "original/the-warmest-room.mp3",
+    },
+    {
+      title: "Dragonland",
+      file: "original/dragonland-chess-adventure1.mp3",
     },
   ],
 
@@ -95,36 +95,44 @@ export const MUSIC_TRACKS = {
       file: "christmas/two-tiny-dragons.mp3",
     },
     {
-      title: "Christmas Dragons Around the Tree Tonight",
-      file: "christmas/christmas-little-dragons1.mp3",
+      title: "My Favourite Plan",
+      file: "christmas/my-favourite-plan.mp3",
     },
     {
-      title: "Christmas is Here!",
-      file: "christmas/christmas-is-here.mp3",
+      title: "Christmas Dragons Around the Tree Tonight",
+      file: "christmas/christmas-little-dragons1.mp3",
     },
     {
       title: "Ho-Ho-Ho Through the Dragon Town",
       file: "christmas/santas-dragon-town-visit.mp3",
     },
     {
-      title: "Little Dragon Chess Club",
-      file: "christmas/little-dragons-check-and-cheer1.mp3",
+      title: "You Came Home for Christmas",
+      file: "christmas/you-came-home-for-christmas.mp3",
     },
     {
-      title: "Boxing Day Beats",
-      file: "christmas/checkmate-on-boxing-day2.mp3",
+      title: "Little Dragon Chess Club",
+      file: "christmas/little-dragons-check-and-cheer1.mp3",
     },
     {
       title: "Chess on Ice",
       file: "christmas/dragons-on-the-lake.mp3",
     },
     {
+      title: "Christmas is Here!",
+      file: "christmas/christmas-is-here.mp3",
+    },
+    {
       title: "Checkmate, Cinnamon, Holiday!",
       file: "christmas/checkmate-cinnamon2.mp3",
     },
     {
-      title: "Castle Christmas Fair",
-      file: "christmas/castle-christmas-fair1.mp3",
+      title: "Boxing Day Beats",
+      file: "christmas/checkmate-on-boxing-day2.mp3",
+    },
+    {
+      title: "Chessboard by the Window",
+      file: "christmas/chessboard-by-the-window.mp3",
     },
   ],
 };
