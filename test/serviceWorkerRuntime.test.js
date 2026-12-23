@@ -237,6 +237,70 @@ describe('service worker runtime', () => {
     assert.equal(response.status, 206);
     assert.equal(await response.text(), 'down');
     assert.equal(response.headers.get('Content-Range'), 'bytes 0-3/16');
+    assert.equal(response.headers.get('Content-Length'), '4');
+    assert.equal(response.headers.get('Accept-Ranges'), 'bytes');
+  });
+
+  it('supports suffix and open-ended range requests for downloaded music', async () => {
+    const harness = createHarness();
+    const audioUrl = BASE_URL + 'audio/original/baby-dragons1.mp3';
+
+    harness.cacheStorage.set(
+      OFFLINE_CACHE_NAME,
+      new Map([[audioUrl, new Response('downloaded music')]])
+    );
+
+    const suffix = await runFetchEvent(harness, {
+      method: 'GET',
+      url: audioUrl,
+      mode: 'no-cors',
+      destination: 'audio',
+      headers: new Headers({ range: 'bytes=-4' }),
+    });
+
+    assert.equal(suffix.status, 206);
+    assert.equal(await suffix.text(), 'usic');
+    assert.equal(suffix.headers.get('Content-Range'), 'bytes 12-15/16');
+    assert.equal(suffix.headers.get('Content-Length'), '4');
+
+    harness.cacheStorage.set(
+      OFFLINE_CACHE_NAME,
+      new Map([[audioUrl, new Response('downloaded music')]])
+    );
+
+    const openEnded = await runFetchEvent(harness, {
+      method: 'GET',
+      url: audioUrl,
+      mode: 'no-cors',
+      destination: 'audio',
+      headers: new Headers({ range: 'bytes=10-' }),
+    });
+
+    assert.equal(openEnded.status, 206);
+    assert.equal(await openEnded.text(), ' music');
+    assert.equal(openEnded.headers.get('Content-Range'), 'bytes 10-15/16');
+    assert.equal(openEnded.headers.get('Content-Length'), '6');
+  });
+
+  it('rejects unsatisfiable range requests for downloaded music', async () => {
+    const harness = createHarness();
+    const audioUrl = BASE_URL + 'audio/original/baby-dragons1.mp3';
+
+    harness.cacheStorage.set(
+      OFFLINE_CACHE_NAME,
+      new Map([[audioUrl, new Response('downloaded music')]])
+    );
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: audioUrl,
+      mode: 'no-cors',
+      destination: 'audio',
+      headers: new Headers({ range: 'bytes=99-' }),
+    });
+
+    assert.equal(response.status, 416);
+    assert.equal(response.headers.get('Content-Range'), 'bytes */16');
   });
 
   it('falls back to the network for music that was not downloaded', async () => {

@@ -1,6 +1,30 @@
-import { MUSIC_TRACKS } from '../constants/music.js';
+import {
+  MUSIC_STATION_DETAILS,
+  MUSIC_TRACKS,
+} from '../constants/music.js';
 
 const REPEAT_MODES = ['off', 'all', 'one'];
+
+const MEDIA_SESSION_ACTIONS = [
+  'play',
+  'pause',
+  'previoustrack',
+  'nexttrack',
+];
+
+function resolveMediaSession(explicitMediaSession) {
+  if (explicitMediaSession !== undefined) return explicitMediaSession;
+
+  if (typeof navigator === 'undefined') return null;
+
+  return navigator.mediaSession ?? null;
+}
+
+function resolveMediaMetadata(explicitMediaMetadata) {
+  if (explicitMediaMetadata !== undefined) return explicitMediaMetadata;
+
+  return typeof MediaMetadata !== 'undefined' ? MediaMetadata : null;
+}
 
 function isAbortError(error) {
   if (!error) return false;
@@ -13,13 +37,20 @@ export class MusicService {
     baseUrl,
     onPlaybackError,
     onTrackChange,
-    onPlaybackStateChange
+    onPlaybackStateChange,
+    mediaSessionOptions = {}
   ) {
     this.audio = new Audio();
     this.baseUrl = baseUrl;
     this.onPlaybackError = onPlaybackError;
     this.onTrackChange = onTrackChange;
     this.onPlaybackStateChange = onPlaybackStateChange;
+    this.mediaSession = resolveMediaSession(
+      mediaSessionOptions.mediaSession
+    );
+    this.MediaMetadataClass = resolveMediaMetadata(
+      mediaSessionOptions.MediaMetadata
+    );
 
     this.theme = 'default';
     this.trackIndex = 0;
@@ -51,6 +82,120 @@ export class MusicService {
     this.audio.addEventListener('playing', this.handlePlaying);
     this.audio.addEventListener('pause', this.handlePause);
     this.audio.addEventListener('error', this.handleError);
+
+    // Bound once so registration is idempotent and destroy() can clear the
+    // exact same callbacks. The handlers delegate to this service, so
+    // shuffle history and repeat semantics are shared with the in-app UI.
+    this.handleMediaSessionPlay = () => {
+      this.play();
+    };
+    this.handleMediaSessionPause = () => {
+      this.pause();
+    };
+    this.handleMediaSessionPreviousTrack = () => {
+      this.previousTrack();
+    };
+    this.handleMediaSessionNextTrack = () => {
+      this.nextTrack();
+    };
+
+    this.registerMediaSessionHandlers();
+  }
+
+  registerMediaSessionHandlers() {
+    const mediaSession = this.mediaSession;
+
+    if (!mediaSession || typeof mediaSession.setActionHandler !== 'function') {
+      return;
+    }
+
+    const handlers = {
+      play: this.handleMediaSessionPlay,
+      pause: this.handleMediaSessionPause,
+      previoustrack: this.handleMediaSessionPreviousTrack,
+      nexttrack: this.handleMediaSessionNextTrack,
+    };
+
+    for (const action of MEDIA_SESSION_ACTIONS) {
+      try {
+        // setActionHandler replaces any previous handler for the action.
+        mediaSession.setActionHandler(action, handlers[action]);
+      } catch {
+        // Some browsers throw for unsupported actions; ignore those.
+      }
+    }
+  }
+
+  unregisterMediaSessionHandlers() {
+    const mediaSession = this.mediaSession;
+
+    if (!mediaSession || typeof mediaSession.setActionHandler !== 'function') {
+      return;
+    }
+
+    for (const action of MEDIA_SESSION_ACTIONS) {
+      try {
+        mediaSession.setActionHandler(action, null);
+      } catch {
+        // Ignore browsers that reject clearing an action.
+      }
+    }
+
+    try {
+      mediaSession.playbackState = 'none';
+      mediaSession.metadata = null;
+    } catch {
+      // Playback/session cleanup must never break destroy().
+    }
+  }
+
+  updateMediaSessionMetadata() {
+    const mediaSession = this.mediaSession;
+    const MediaMetadataClass = this.MediaMetadataClass;
+    const track = this.currentTrack;
+
+    if (!mediaSession || !MediaMetadataClass || !track) return;
+
+    const station = MUSIC_STATION_DETAILS[
+      this.theme === 'christmas' ? 'christmas' : 'classic'
+    ];
+
+    const artwork = station
+      ? [
+          {
+            src: `${this.baseUrl}${station.radioImage}`,
+            type: 'image/webp',
+          },
+          {
+            src: `${this.baseUrl}icon-512.png`,
+            sizes: '512x512',
+            type: 'image/png',
+          },
+        ]
+      : undefined;
+
+    try {
+      mediaSession.metadata = new MediaMetadataClass({
+        title: track.title,
+        artist: station?.title ?? 'Little Dragon Chess',
+        album: station?.label ?? 'Classic',
+        artwork,
+      });
+    } catch {
+      // Metadata is best-effort; in-app playback must not be affected.
+    }
+  }
+
+  updateMediaSessionPlaybackState(isPlaying) {
+    const mediaSession = this.mediaSession;
+
+    if (!mediaSession) return;
+
+    try {
+      mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+    } catch {
+      // Ignore browsers with a read-only playbackState.
+    }
   }
 
   get tracks() {
@@ -70,6 +215,10 @@ export class MusicService {
 
     try {
       await this.audio.play();
+
+      if (requestId === this.playbackRequestId) {
+        this.updateMediaSessionPlaybackState(!this.audio.paused);
+      }
     } catch (error) {
       // Ignore errors from requests that are no longer current.
       if (requestId !== this.playbackRequestId) {
@@ -134,6 +283,7 @@ export class MusicService {
       this.audio.load();
     }
 
+    this.updateMediaSessionMetadata();
     this.onTrackChange?.(this.trackIndex);
 
     if (shouldPlay) {
@@ -278,6 +428,7 @@ export class MusicService {
   }
 
   notifyPlaybackState(isPlaying) {
+    this.updateMediaSessionPlaybackState(isPlaying);
     this.onPlaybackStateChange?.(isPlaying);
   }
 
@@ -319,6 +470,8 @@ export class MusicService {
   }
 
   destroy() {
+    this.unregisterMediaSessionHandlers();
+
     // Prevent outstanding playback requests from changing state.
     this.playbackRequestId += 1;
 
