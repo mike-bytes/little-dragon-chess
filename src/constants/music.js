@@ -14,8 +14,7 @@ export const MUSIC_STATION_DETAILS = {
     icon: "♫",
     title: "Little Dragon Radio",
     radioImage: "images/radio/dragon-radio.webp",
-    radioAlt:
-      "Cute pastel lavender radio for little dragons who love chess",
+    radioAlt: "Cute pastel lavender radio for little dragons who love chess",
   },
   [MUSIC_STATION.CHRISTMAS]: {
     label: "Christmas",
@@ -47,6 +46,10 @@ export const MUSIC_TRACKS = {
     {
       title: "Waiting by the Door",
       file: "original/waiting-by-the-door1.mp3",
+    },
+    {
+      title: "My Heart is Yours",
+      file: "original/my-heart-is-yours.mp3",
     },
     {
       title: "Sweet and Salty Snacks",
