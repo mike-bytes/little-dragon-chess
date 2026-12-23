@@ -1,5 +1,8 @@
 <template>
-  <div class="app">
+  <div
+    class="app"
+    :class="{ 'app--christmas': isChristmasTheme }"
+  >
     <!-- Landscape overlay: shown when mobile device is not in portrait mode -->
     <div
       v-if="isMobile && isLandscape"
@@ -28,6 +31,7 @@
       @next-track="nextMusicTrack"
       @previous-track="previousMusicTrack"
       @select-track="selectMusicTrack"
+      @select-station="handleStationSelect"
       @toggle-shuffle="toggleMusicShuffle"
       @cycle-repeat="cycleMusicRepeat"
       @back="handleBack"
@@ -180,7 +184,15 @@ import {
 
 import { LESSONS, LESSON_CONFIG } from "./lessons/lessonMetadata";
 import { LESSON_EXAMPLES } from "./lessons/lessonExamples";
-import { MUSIC_TRACKS } from "@/constants/music";
+import {
+  MUSIC_STATION,
+  MUSIC_TRACKS,
+  isChristmasStation,
+} from "@/constants/music";
+import {
+  loadStation,
+  saveStation,
+} from "@/services/stationPreferenceService";
 
 export default {
   components: {
@@ -220,7 +232,7 @@ export default {
       musicEnabled: false,
       musicShuffle: false,
       musicRepeatMode: "off",
-      isChristmasTheme: localStorage.getItem("isChristmasTheme") === "true",
+      isChristmasTheme: isChristmasStation(loadStation()),
       showExitConfirmation: false,
       isExitingApp: false,
       dragonProfileState: {
@@ -581,10 +593,22 @@ export default {
       this.musicRepeatMode = this.music.cycleRepeatMode();
     },
 
+    handleStationSelect(station) {
+      this.handleChristmasThemeChange(isChristmasStation(station));
+    },
+
     handleChristmasThemeChange(isChristmas) {
-      this.isChristmasTheme = isChristmas;
-      localStorage.setItem("isChristmasTheme", isChristmas);
-      this.music.setTheme(isChristmas, this.musicEnabled);
+      const nextIsChristmas = Boolean(isChristmas);
+
+      if (nextIsChristmas === this.isChristmasTheme) return;
+
+      this.isChristmasTheme = nextIsChristmas;
+
+      saveStation(
+        nextIsChristmas ? MUSIC_STATION.CHRISTMAS : MUSIC_STATION.CLASSIC
+      );
+
+      this.music.setTheme(nextIsChristmas, this.musicEnabled);
     },
 
     saveNavigationState() {
@@ -1066,15 +1090,26 @@ export default {
 
 <style>
 .app {
+  --app-bg: #faf7fc;
+  --app-text: #494256;
+  --app-header-bg: #8275a9;
+
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: #faf7fc;
-  color: #494256;
+  background: var(--app-bg);
+  color: var(--app-text);
   font-family: "Nunito", "Arial Rounded MT Bold", Arial, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.app--christmas {
+  --app-bg: #fff7f2;
+  --app-text: #4d3034;
+  --app-header-bg: #3f6b52;
 }
 
 .main-content {
@@ -1144,8 +1179,8 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #faf7fc;
-  color: #494256;
+  background: var(--app-bg, #faf7fc);
+  color: var(--app-text, #494256);
   font-family: "Nunito", "Arial Rounded MT Bold", Arial, sans-serif;
 }
 

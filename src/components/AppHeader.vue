@@ -57,6 +57,7 @@
     @next-track="$emit('next-track')"
     @previous-track="$emit('previous-track')"
     @select-track="$emit('select-track', $event)"
+    @select-station="$emit('select-station', $event)"
     @toggle-shuffle="$emit('toggle-shuffle')"
     @cycle-repeat="$emit('cycle-repeat')"
   />
@@ -119,6 +120,7 @@ export default {
     "next-track",
     "previous-track",
     "select-track",
+    "select-station",
     "toggle-shuffle",
     "cycle-repeat",
   ],
@@ -168,8 +170,9 @@ export default {
   height: calc(50px + env(safe-area-inset-top, 0px));
   display: flex;
   align-items: center;
-  background: #8275a9;
+  background: var(--app-header-bg, #8275a9);
   color: white;
+  transition: background 0.3s ease;
   padding:
     env(safe-area-inset-top, 0px)
     max(var(--header-pad-x), env(safe-area-inset-right, 0px))

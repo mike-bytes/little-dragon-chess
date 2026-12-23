@@ -15,14 +15,39 @@
       @keydown="handleKeydown"
     >
       <div class="music-modal-header">
-        <h2 id="music-modal-title">
-          <div v-if="christmasMode">
-            Jingle Dragon Radio
+        <div class="music-modal-heading">
+          <h2 id="music-modal-title">
+            {{ stationDetails.title }}
+          </h2>
+
+          <div
+            class="station-toggle"
+            role="group"
+            aria-label="Choose radio station"
+          >
+            <button
+              v-for="station in stations"
+              :key="station.id"
+              type="button"
+              class="station-toggle-button"
+              :class="[
+                `station-toggle-button--${station.id}`,
+                { 'is-selected': station.id === currentStation },
+              ]"
+              :aria-pressed="station.id === currentStation"
+              :title="`Switch to the ${station.label} station`"
+              @click="selectStation(station.id)"
+            >
+              <span
+                class="station-toggle-icon"
+                aria-hidden="true"
+              >
+                {{ station.icon }}
+              </span>
+              <span>{{ station.label }}</span>
+            </button>
           </div>
-          <div v-else>
-            Little Dragon Radio
-          </div>
-        </h2>
+        </div>
 
         <button
           ref="closeButton"
@@ -40,16 +65,8 @@
           <img
             class="music-modal-radio"
             :class="{ 'radio-playing': musicEnabled }"
-            :src="
-              christmasMode
-                ? 'images/radio/christmas-radio.webp'
-                : 'images/radio/dragon-radio.webp'
-            "
-            :alt="
-              christmasMode
-                ? 'Christmas-themed radio for little dragons'
-                : 'Cute pastel lavender radio for little dragons who love chess'
-            "
+            :src="stationDetails.radioImage"
+            :alt="stationDetails.radioAlt"
           >
 
           <div
@@ -251,6 +268,11 @@
 
 <script>
 import { nextTick } from "vue";
+import {
+  getMusicStation,
+  MUSIC_STATION_DETAILS,
+  MUSIC_STATION_ORDER,
+} from "../constants/music.js";
 import { getTrackListScrollTarget } from "../services/trackListScroll.js";
 
 const PAUSE_ICON = "||";
@@ -295,6 +317,7 @@ export default {
     "next-track",
     "previous-track",
     "select-track",
+    "select-station",
     "toggle-shuffle",
     "cycle-repeat",
   ],
@@ -308,6 +331,21 @@ export default {
   },
 
   computed: {
+    currentStation() {
+      return getMusicStation(this.christmasMode);
+    },
+
+    stationDetails() {
+      return MUSIC_STATION_DETAILS[this.currentStation];
+    },
+
+    stations() {
+      return MUSIC_STATION_ORDER.map((station) => ({
+        id: station,
+        ...MUSIC_STATION_DETAILS[station],
+      }));
+    },
+
     currentTrack() {
       return this.tracks[this.currentTrackIndex] ?? null;
     },
@@ -349,6 +387,12 @@ export default {
   },
 
   methods: {
+    selectStation(station) {
+      if (station === this.currentStation) return;
+
+      this.$emit("select-station", station);
+    },
+
     async openModal() {
       this.previouslyFocusedElement = document.activeElement;
 
@@ -480,17 +524,75 @@ export default {
 
 .music-modal-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding-bottom: 8px;
+  gap: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid #eee;
+}
+
+.music-modal-heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .music-modal-header h2 {
   margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.station-toggle {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #e2d9eb;
+  border-radius: 999px;
+  background: #f3eef8;
+}
+
+.station-toggle-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #8275a9;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.station-toggle-button:hover:not(.is-selected) {
+  background: rgb(130 117 169 / 12%);
+}
+
+.station-toggle-button.is-selected {
+  background: #8275a9;
+  color: #fff;
+  box-shadow: 0 2px 5px rgb(65 46 85 / 22%);
+}
+
+.station-toggle-button--christmas.is-selected {
+  background: #3f6b52;
+  box-shadow: 0 2px 5px rgb(34 69 51 / 28%);
+}
+
+.station-toggle-icon {
+  font-size: 0.85rem;
+  line-height: 1;
 }
 
 .music-modal-close-button {
+  flex-shrink: 0;
   border: none;
   background: none;
   color: #666;
@@ -791,6 +893,7 @@ export default {
 
 .music-control-button:focus-visible,
 .music-track-button:focus-visible,
+.station-toggle-button:focus-visible,
 .music-modal-close-button:focus-visible {
   outline: 2px solid #9383b5;
   outline-offset: 2px;

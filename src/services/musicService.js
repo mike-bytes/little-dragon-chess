@@ -105,9 +105,14 @@ export class MusicService {
   }
 
   setTheme(isChristmas, shouldPlay) {
-    this.theme = isChristmas ? 'christmas' : 'default';
-    this.setTrack(0, shouldPlay);
+    const theme = isChristmas ? 'christmas' : 'default';
+
+    // Re-selecting the active station should not restart its playlist.
+    if (this.theme === theme) return;
+
+    this.theme = theme;
     this.resetShuffleHistory(0);
+    this.setTrack(0, shouldPlay);
   }
 
   setTrack(index, shouldPlay = true) {
