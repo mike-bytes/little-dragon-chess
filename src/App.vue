@@ -36,6 +36,7 @@
       @cycle-repeat="cycleMusicRepeat"
       @back="handleBack"
       @open-profile="openDragonProfile"
+      @open-settings="openSettings"
     />
 
     <main
@@ -101,6 +102,11 @@
         @select-stage="handleDragonStageSelection"
       />
 
+      <SettingsScreen
+        v-if="currentScreen === 'settings'"
+        :christmas-mode="isChristmasTheme"
+      />
+
       <PuzzleScreen
         v-if="currentLesson"
         v-show="currentScreen === 'puzzle'"
@@ -158,6 +164,7 @@ import { markRaw } from "vue";
 import AppHeader from "./components/AppHeader.vue";
 import DragonIntroduction from "./components/DragonIntroduction.vue";
 import ProfileScreen from "./components/ProfileScreen.vue";
+import SettingsScreen from "./components/SettingsScreen.vue";
 import LessonScreen from "./components/lessons/LessonScreen.vue";
 import PuzzleScreen from "./components/PuzzleScreen.vue";
 import DragonlandScreen from "./components/DragonlandScreen.vue";
@@ -199,6 +206,7 @@ export default {
     AppHeader,
     DragonIntroduction,
     ProfileScreen,
+    SettingsScreen,
     LessonScreen,
     PuzzleScreen,
     DragonlandScreen,
@@ -211,6 +219,7 @@ export default {
     return {
       currentScreen: "dragonland",
       profileReturnScreen: "puzzle",
+      settingsReturnScreen: "dragonland",
       tutorialReturnScreen: "dragonland",
       selectedLesson: null,
       puzzle: null,
@@ -402,6 +411,7 @@ export default {
       "puzzle",
       "professor",
       "dragon-profile",
+      "settings",
     ]);
 
     this.companion = markRaw(new DragonCompanionService());
@@ -685,6 +695,13 @@ export default {
     openDragonProfile() {
       this.profileReturnScreen = this.currentScreen;
       this.currentScreen = "dragon-profile";
+    },
+
+    openSettings() {
+      if (this.currentScreen === "settings") return;
+
+      this.settingsReturnScreen = this.currentScreen;
+      this.currentScreen = "settings";
     },
 
     handleDragonProfileBack() {
@@ -1001,6 +1018,18 @@ export default {
     },
 
     handleBack() {
+      if (this.currentScreen === "settings") {
+        const destination = this.settingsReturnScreen;
+
+        this.currentScreen =
+          this.navigation.validScreens.includes(destination) &&
+          destination !== "settings" &&
+          destination !== "dragon-introduction"
+            ? destination
+            : "dragonland";
+        return;
+      }
+
       if (this.currentScreen === "dragon-profile") {
         this.handleDragonProfileBack();
         return;

@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { createServiceWorkerSource } from '../scripts/vite-plugin-service-worker.js';
+import { OFFLINE_CACHE_NAME } from '../src/constants/offlineContent.js';
 
 const ORIGIN = 'https://little-dragon.test';
 const BASE_PATH = '/little-dragon-chess/';
@@ -43,12 +44,16 @@ function createHarness() {
     open: async (name) => openCache(name),
     keys: async () => [...cacheStorage.keys()],
     delete: async (name) => cacheStorage.delete(name),
-    match: async (request) => {
+    match: async (request, options = {}) => {
       const key =
         typeof request === 'string' ? new URL(request, ORIGIN).href : request.url;
+      const names = options.cacheName
+        ? [options.cacheName]
+        : [...cacheStorage.keys()];
 
-      for (const entries of cacheStorage.values()) {
-        if (entries.has(key)) return entries.get(key);
+      for (const name of names) {
+        const entries = cacheStorage.get(name);
+        if (entries?.has(key)) return entries.get(key);
       }
 
       return undefined;
@@ -80,6 +85,7 @@ function createHarness() {
     caches: cachesMock,
     fetch: fetchMock,
     Response,
+    Headers,
     URL,
     Promise,
     console: { warn() {} },
@@ -190,9 +196,53 @@ describe('service worker runtime', () => {
     assert.equal(response.status, 503);
   });
 
-  it('does not intercept music requests', async () => {
+  it('serves downloaded music from the offline content cache', async () => {
     const harness = createHarness();
     await runLifecycleEvent(harness, 'install');
+
+    const audioUrl = BASE_URL + 'audio/original/baby-dragons1.mp3';
+    const offlineCache = new Map([
+      [audioUrl, new Response('downloaded music')],
+    ]);
+    harness.cacheStorage.set(OFFLINE_CACHE_NAME, offlineCache);
+    harness.goOffline();
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: audioUrl,
+      mode: 'no-cors',
+      destination: 'audio',
+    });
+
+    assert.equal(await response.text(), 'downloaded music');
+  });
+
+  it('supports range requests for downloaded music', async () => {
+    const harness = createHarness();
+    const audioUrl = BASE_URL + 'audio/original/baby-dragons1.mp3';
+
+    harness.cacheStorage.set(
+      OFFLINE_CACHE_NAME,
+      new Map([[audioUrl, new Response('downloaded music')]])
+    );
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: audioUrl,
+      mode: 'no-cors',
+      destination: 'audio',
+      headers: new Headers({ range: 'bytes=0-3' }),
+    });
+
+    assert.equal(response.status, 206);
+    assert.equal(await response.text(), 'down');
+    assert.equal(response.headers.get('Content-Range'), 'bytes 0-3/16');
+  });
+
+  it('falls back to the network for music that was not downloaded', async () => {
+    const harness = createHarness();
+    await runLifecycleEvent(harness, 'install');
+    harness.setNetworkResponse(() => new Response('streamed music'));
 
     const response = await runFetchEvent(harness, {
       method: 'GET',
@@ -201,7 +251,44 @@ describe('service worker runtime', () => {
       destination: 'audio',
     });
 
-    assert.equal(response, undefined);
+    assert.equal(await response.text(), 'streamed music');
+  });
+
+  it('keeps user-managed offline content when shell caches are replaced', async () => {
+    const harness = createHarness();
+    const offlineUrl = BASE_URL + 'audio/original/baby-dragons1.mp3';
+
+    harness.cacheStorage.set(CACHE_PREFIX + '-old', new Map());
+    harness.cacheStorage.set(
+      OFFLINE_CACHE_NAME,
+      new Map([[offlineUrl, new Response('keep me')]])
+    );
+
+    await runLifecycleEvent(harness, 'activate');
+
+    assert.equal(harness.cacheStorage.has(CACHE_PREFIX + '-old'), false);
+    assert.equal(harness.cacheStorage.has(OFFLINE_CACHE_NAME), true);
+  });
+
+  it('serves downloaded puzzle data offline', async () => {
+    const harness = createHarness();
+    await runLifecycleEvent(harness, 'install');
+
+    const dataUrl = BASE_URL + 'data/puzzles/mateIn1.json';
+    harness.cacheStorage.set(
+      OFFLINE_CACHE_NAME,
+      new Map([[dataUrl, new Response('[{"id":"offline"}]')]])
+    );
+    harness.goOffline();
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: dataUrl,
+      mode: 'same-origin',
+      destination: '',
+    });
+
+    assert.equal(await response.text(), '[{"id":"offline"}]');
   });
 
   it('never skips waiting automatically during install or activate', async () => {
