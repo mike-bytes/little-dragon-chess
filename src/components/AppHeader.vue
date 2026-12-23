@@ -26,14 +26,6 @@
         </button>
 
         <button
-          class="settings-button"
-          aria-label="Open settings"
-          @click="$emit('open-settings')"
-        >
-          ⚙
-        </button>
-
-        <button
           v-if="profile"
           class="dragon-profile-button"
           aria-label="Open dragon profile"
@@ -124,7 +116,6 @@ export default {
   emits: [
     "back",
     "open-profile",
-    "open-settings",
     "toggle-music",
     "next-track",
     "previous-track",
@@ -155,10 +146,6 @@ export default {
 
       if (this.currentScreen === "dragon-profile") {
         return "My Little Dragon";
-      }
-
-      if (this.currentScreen === "settings") {
-        return "Settings";
       }
 
       return "Little Dragon Chess";
@@ -269,28 +256,6 @@ export default {
   transition: background 0.2s ease;
 }
 
-.settings-button {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid rgb(255 255 255 / 45%);
-  border-radius: 50%;
-  background: rgb(255 255 255 / 15%);
-  color: white;
-  font-family: inherit;
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.settings-button:hover {
-  background: rgb(255 255 255 / 25%);
-}
-
 .music-button:hover {
   background: rgb(255 255 255 / 25%);
 }
@@ -354,7 +319,6 @@ export default {
 
 .header-back-button:focus-visible,
 .music-button:focus-visible,
-.settings-button:focus-visible,
 .dragon-profile-button:focus-visible {
   outline: 2px solid white;
   outline-offset: 3px;
