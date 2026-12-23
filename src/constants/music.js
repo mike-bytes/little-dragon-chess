@@ -60,6 +60,10 @@ export const MUSIC_TRACKS = {
       file: "original/your-move-dragon1.mp3",
     },
     {
+      title: "Checkmate, Darling",
+      file: "original/checkmate-darling.mp3",
+    },
+    {
       title: "Little Dragon Chess",
       file: "original/little-dragon-chess1.mp3",
     },

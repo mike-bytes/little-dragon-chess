@@ -161,15 +161,26 @@ async function readResponseBytes(response, onChunk, signal) {
   return result.buffer;
 }
 
+function isPartialResponse(response) {
+  return (
+    response.status === 206 ||
+    (typeof response.headers?.has === "function" &&
+      response.headers.has("content-range"))
+  );
+}
+
 function createStoredResponse(buffer, response) {
   const headers = new Headers(response.headers);
 
   headers.delete("content-encoding");
+  // A complete download must never keep the range metadata of a partial one.
+  headers.delete("content-range");
   headers.set("content-length", String(buffer.byteLength));
 
+  // Always store a complete response. Cache.put() rejects 206 responses.
   return new Response(buffer, {
-    status: response.status || 200,
-    statusText: response.statusText,
+    status: 200,
+    statusText: "OK",
     headers,
   });
 }
@@ -178,6 +189,18 @@ async function getCachedSize(cache, url, fallbackSize) {
   const response = await cache.match(url);
 
   if (!response) return null;
+
+  // Partial responses left behind by older downloads (or by playback) are not
+  // usable offline content and must not count as a completed file.
+  if (isPartialResponse(response)) {
+    try {
+      await cache.delete(url);
+    } catch {
+      // Ignore cleanup failures; the entry is simply treated as missing.
+    }
+
+    return null;
+  }
 
   const contentLength = Number(response.headers.get("content-length"));
 
@@ -421,8 +444,12 @@ export class OfflineContentService {
             continue;
           }
 
+          // "no-store" keeps the download from reusing (or trying to complete)
+          // partial audio responses that playback left in the HTTP cache. Those
+          // requests carry a Range header and can come back as HTTP 206.
           const response = await this.fetchFn(url, {
             signal: controller.signal,
+            cache: "no-store",
           });
 
           if (!response.ok) {
@@ -430,6 +457,24 @@ export class OfflineContentService {
               `Could not download ${file.path}: ${response.status} ${response.statusText}`
             );
           }
+
+          if (isPartialResponse(response)) {
+            throw new Error(
+              `Could not download ${file.path}: the server returned an incomplete (206 Partial Content) response. Please try again.`
+            );
+          }
+
+          // A Content-Length on an encoded response counts compressed bytes,
+          // while fetch() hands us the decoded body, so only trust it when the
+          // response is not encoded. The manifest size is the decoded size.
+          const contentEncoding = response.headers.get("content-encoding");
+          const isEncoded =
+            contentEncoding && contentEncoding.toLowerCase() !== "identity";
+          const contentLength = Number(response.headers.get("content-length"));
+          const expectedLength =
+            !isEncoded && Number.isFinite(contentLength) && contentLength >= 0
+              ? contentLength
+              : file.size || 0;
 
           const buffer = await readResponseBytes(
             response,
@@ -442,6 +487,13 @@ export class OfflineContentService {
 
           if (controller.signal.aborted) {
             throw new DOMException("The download was cancelled", "AbortError");
+          }
+
+          // A truncated body must never be stored or reported as complete.
+          if (expectedLength > 0 && buffer.byteLength !== expectedLength) {
+            throw new Error(
+              `Could not download ${file.path}: incomplete response (${buffer.byteLength} of ${expectedLength} bytes). Please try again.`
+            );
           }
 
           const stored = createStoredResponse(buffer, response);

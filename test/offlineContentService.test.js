@@ -222,6 +222,180 @@ describe("offline content service", () => {
     service.destroy();
   });
 
+  it("stores complete files as full responses and bypasses the HTTP cache", async () => {
+    const { service, cacheStorage, calls } = createService();
+    await service.load();
+
+    await service.download(OFFLINE_COLLECTION_ID.MUSIC_CLASSIC);
+
+    const offlineCache = cacheStorage.caches.get(OFFLINE_CACHE_NAME);
+    const stored = await offlineCache.match(BASE_URL + "audio/classic-1.mp3");
+
+    assert.equal(stored.status, 200);
+    assert.equal(stored.headers.get("content-range"), null);
+    assert.equal(stored.headers.get("content-length"), "5");
+    assert.equal(await stored.text(), "12345");
+
+    const audioCall = calls.find((call) =>
+      call.url.endsWith("classic-1.mp3")
+    );
+    assert.equal(audioCall.options.cache, "no-store");
+
+    service.destroy();
+  });
+
+  it("never stores an unexpected partial response and can retry", async () => {
+    let returnPartial = true;
+    const fetchFn = async (url, options = {}) => {
+      if (url === MANIFEST_URL) {
+        return new Response(JSON.stringify(createManifest()), { status: 200 });
+      }
+
+      if (returnPartial) {
+        return new Response("12345", {
+          status: 206,
+          statusText: "Partial Content",
+          headers: {
+            "content-range": "bytes 0-4/10",
+            "content-length": "5",
+          },
+        });
+      }
+
+      return new Response(
+        url.endsWith("classic-1.mp3") ? "12345" : "1234567",
+        { status: 200 }
+      );
+    };
+
+    const { service, cacheStorage } = createService({ fetchFn });
+    await service.load();
+
+    const failed = await service.download(
+      OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+
+    assert.equal(failed.status, OFFLINE_STATUS.ERROR);
+    assert.match(failed.error, /206|Partial Content/);
+
+    const offlineCache = cacheStorage.caches.get(OFFLINE_CACHE_NAME);
+    assert.equal(
+      await offlineCache.match(BASE_URL + "audio/classic-1.mp3"),
+      undefined
+    );
+
+    returnPartial = false;
+    const retried = await service.download(
+      OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+
+    assert.equal(retried.status, OFFLINE_STATUS.DOWNLOADED);
+    assert.equal(
+      (await offlineCache.match(BASE_URL + "audio/classic-1.mp3")).status,
+      200
+    );
+
+    service.destroy();
+  });
+
+  it("discards a stale partial cache entry and downloads the full file", async () => {
+    const audioUrl = BASE_URL + "audio/classic-1.mp3";
+    const cacheStorage = createCacheStorage({
+      [OFFLINE_CACHE_NAME]: new Map([
+        [
+          audioUrl,
+          new Response("12345", {
+            status: 206,
+            headers: { "content-range": "bytes 0-4/10" },
+          }),
+        ],
+      ]),
+    });
+    const { service, calls } = createService({ cacheStorage });
+    await service.load();
+
+    const result = await service.download(
+      OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+
+    assert.equal(result.status, OFFLINE_STATUS.DOWNLOADED);
+    assert.ok(calls.some((call) => call.url === audioUrl));
+
+    const stored = await cacheStorage.caches
+      .get(OFFLINE_CACHE_NAME)
+      .match(audioUrl);
+    assert.equal(stored.status, 200);
+    assert.equal(await stored.text(), "12345");
+
+    service.destroy();
+  });
+
+  it("does not treat an encoded response's content-length as the body size", async () => {
+    const fetchFn = async (url) => {
+      if (url === MANIFEST_URL) {
+        return new Response(JSON.stringify(createManifest()), { status: 200 });
+      }
+
+      const size = url.endsWith("classic-1.mp3") ? 5 : 7;
+
+      return new Response("x".repeat(size), {
+        status: 200,
+        headers: {
+          "content-encoding": "gzip",
+          "content-length": "2",
+        },
+      });
+    };
+
+    const { service, cacheStorage } = createService({ fetchFn });
+    await service.load();
+
+    const result = await service.download(
+      OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+
+    assert.equal(result.status, OFFLINE_STATUS.DOWNLOADED);
+
+    const stored = await cacheStorage.caches
+      .get(OFFLINE_CACHE_NAME)
+      .match(BASE_URL + "audio/classic-1.mp3");
+    assert.equal(stored.headers.get("content-encoding"), null);
+    assert.equal(stored.headers.get("content-length"), "5");
+
+    service.destroy();
+  });
+
+  it("does not mark a truncated download as complete", async () => {
+    const fetchFn = async (url) => {
+      if (url === MANIFEST_URL) {
+        return new Response(JSON.stringify(createManifest()), { status: 200 });
+      }
+
+      return new Response("123", {
+        status: 200,
+        headers: { "content-length": "5" },
+      });
+    };
+
+    const { service, cacheStorage } = createService({ fetchFn });
+    await service.load();
+
+    const result = await service.download(
+      OFFLINE_COLLECTION_ID.MUSIC_CLASSIC
+    );
+
+    assert.equal(result.status, OFFLINE_STATUS.ERROR);
+    assert.match(result.error, /incomplete/i);
+    assert.equal(
+      await cacheStorage.caches
+        .get(OFFLINE_CACHE_NAME)
+        .match(BASE_URL + "audio/classic-1.mp3"),
+      undefined
+    );
+
+    service.destroy();
+  });
+
   it("does not download a collection twice", async () => {
     const { service, calls } = createService();
     await service.load();
