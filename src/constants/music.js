@@ -1,3 +1,39 @@
+export const MUSIC_STATION = {
+  CLASSIC: "classic",
+  CHRISTMAS: "christmas",
+};
+
+export const MUSIC_STATION_ORDER = [
+  MUSIC_STATION.CLASSIC,
+  MUSIC_STATION.CHRISTMAS,
+];
+
+export const MUSIC_STATION_DETAILS = {
+  [MUSIC_STATION.CLASSIC]: {
+    label: "Classic",
+    icon: "♫",
+    title: "Little Dragon Radio",
+    radioImage: "images/radio/dragon-radio.webp",
+    radioAlt:
+      "Cute pastel lavender radio for little dragons who love chess",
+  },
+  [MUSIC_STATION.CHRISTMAS]: {
+    label: "Christmas",
+    icon: "🎄",
+    title: "Jingle Dragon Radio",
+    radioImage: "images/radio/christmas-radio.webp",
+    radioAlt: "Christmas-themed radio for little dragons",
+  },
+};
+
+export function getMusicStation(isChristmas) {
+  return isChristmas ? MUSIC_STATION.CHRISTMAS : MUSIC_STATION.CLASSIC;
+}
+
+export function isChristmasStation(station) {
+  return station === MUSIC_STATION.CHRISTMAS;
+}
+
 export const MUSIC_TRACKS = {
   default: [
     {

@@ -661,6 +661,122 @@ describe("musicService", () => {
     );
   });
 
+  it("starts the new station's first track when switching while playing", async () => {
+    const { service } = createService();
+
+    service.setTrack(3, false);
+    service.setTheme(true, true);
+
+    assert.equal(service.theme, "christmas");
+    assert.equal(service.trackIndex, 0);
+    assert.equal(service.audio.playCalls, 1);
+
+    assert.equal(
+      service.audio.src,
+      `${BASE_URL}audio/christmas/two-dragons-one-december.mp3`,
+    );
+
+    service.audio.resolvePendingPlay();
+    await flush();
+  });
+
+  it("changes station and playlist without starting playback when paused", () => {
+    const { service } = createService();
+
+    service.setTrack(2, false);
+    service.setTheme(true, false);
+
+    assert.equal(service.theme, "christmas");
+    assert.equal(service.trackIndex, 0);
+    assert.equal(service.audio.playCalls, 0);
+
+    assert.equal(
+      service.audio.src,
+      `${BASE_URL}audio/christmas/two-dragons-one-december.mp3`,
+    );
+  });
+
+  it("preserves shuffle and repeat settings when switching stations", () => {
+    const { service } = createService();
+
+    service.setShuffle(true);
+    service.setRepeatMode("all");
+    service.setTheme(true, false);
+
+    assert.equal(service.shuffle, true);
+    assert.equal(service.repeatMode, "all");
+  });
+
+  it("resets playback history for the newly selected station", () => {
+    const { service } = createService();
+
+    Math.random = () => 0;
+    service.setShuffle(true);
+    service.nextTrack();
+    service.nextTrack();
+
+    assert.ok(service.shuffleHistory.length > 1);
+
+    service.setTheme(true, false);
+
+    assert.deepEqual(service.shuffleHistory, [0]);
+
+    service.previousTrack();
+
+    assert.equal(service.theme, "christmas");
+    assert.equal(service.trackIndex, 0);
+  });
+
+  it("never returns to the other station's tracks when going previous", () => {
+    const { service } = createService();
+
+    service.setTheme(true, false);
+    service.previousTrack();
+
+    assert.equal(service.theme, "christmas");
+    assert.equal(service.trackIndex, service.tracks.length - 1);
+    assert.ok(service.currentTrack.file.startsWith("christmas/"));
+  });
+
+  it("keeps shuffle within the selected station", () => {
+    const { service } = createService();
+
+    service.setTheme(true, false);
+    Math.random = () => 0.999;
+    service.setShuffle(true);
+
+    for (let step = 0; step < MUSIC_TRACKS.christmas.length * 2; step += 1) {
+      service.nextTrack();
+
+      assert.ok(service.trackIndex < MUSIC_TRACKS.christmas.length);
+      assert.ok(service.currentTrack.file.startsWith("christmas/"));
+    }
+  });
+
+  it("repeats only the selected station's playlist when repeat all is active", () => {
+    const { service } = createService();
+
+    service.setTheme(true, false);
+    service.setTrack(service.tracks.length - 1, false);
+    service.setRepeatMode("all");
+    service.handleEnded();
+
+    assert.equal(service.trackIndex, 0);
+    assert.equal(service.currentTrack.file, MUSIC_TRACKS.christmas[0].file);
+  });
+
+  it("repeats the current track within the selected station when repeat one is active", () => {
+    const { service } = createService();
+
+    service.setTheme(true, false);
+    service.setTrack(4, false);
+    service.setRepeatMode("one");
+    service.handleEnded();
+
+    assert.equal(service.theme, "christmas");
+    assert.equal(service.trackIndex, 4);
+  });
+
   it("toggles playback", async () => {
     const { service } = createService();
 
