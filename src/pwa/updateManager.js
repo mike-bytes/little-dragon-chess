@@ -21,6 +21,10 @@ export function isLessonScreen(screen) {
 
 export function getUpdateBlocker({ currentScreen, musicEnabled } = {}) {
   if (isLessonScreen(currentScreen)) return "lesson";
+  // Applying an update reloads the page. On Android the reload can change
+  // the dynamic viewport height the Dragonland map is sized from, so defer
+  // it until the user leaves the map instead of resizing it under them.
+  if (currentScreen === "dragonland") return "dragonland";
   if (musicEnabled) return "music";
   return null;
 }
@@ -242,8 +246,9 @@ export class ServiceWorkerUpdateManager {
   }
 
   /**
-   * Called whenever lesson or music state changes. Applies an update the user
-   * already approved once both the lesson and music playback are finished.
+   * Called whenever screen, lesson or music state changes. Applies an update
+   * the user already approved once no blocker (lesson, Dragonland, music)
+   * applies.
    */
   maybeApplyPendingUpdate() {
     if (!this.updateRequested || this.reloadStarted) return;
