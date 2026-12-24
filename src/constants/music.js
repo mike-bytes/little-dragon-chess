@@ -72,16 +72,20 @@ export const MUSIC_TRACKS = {
       file: "original/tiny-dragons-paddle-and-play2.mp3",
     },
     {
+      title: "My Favourite Move",
+      file: "original/my-favourite-move.mp3",
+    },
+    {
       title: "A Day at the Chessboard Park",
       file: "original/at-the-chessboard-park.mp3",
     },
     {
-      title: "The Warmest Room",
-      file: "original/the-warmest-room.mp3",
-    },
-    {
       title: "Dragonland",
       file: "original/dragonland-chess-adventure1.mp3",
+    },
+    {
+      title: "The Warmest Room",
+      file: "original/the-warmest-room.mp3",
     },
   ],
 
@@ -125,6 +129,10 @@ export const MUSIC_TRACKS = {
     {
       title: "Checkmate, Cinnamon, Holiday!",
       file: "christmas/checkmate-cinnamon2.mp3",
+    },
+    {
+      title: "One More Move",
+      file: "christmas/one-more-move.mp3",
     },
     {
       title: "Boxing Day Beats",
