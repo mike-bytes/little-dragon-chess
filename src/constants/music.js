@@ -40,28 +40,32 @@ export const MUSIC_TRACKS = {
       file: "original/baby-dragons1.mp3",
     },
     {
-      title: "Chess-Match Treat",
-      file: "original/chess-match-treat.mp3",
-    },
-    {
       title: "Waiting by the Door",
       file: "original/waiting-by-the-door1.mp3",
     },
     {
-      title: "My Heart is Yours",
-      file: "original/my-heart-is-yours.mp3",
+      title: "Chess-Match Treat",
+      file: "original/chess-match-treat.mp3",
+    },
+    {
+      title: "Checkmate, Darling",
+      file: "original/checkmate-darling.mp3",
     },
     {
       title: "Sweet and Salty Snacks",
       file: "original/sweet-and-salty-snacks.mp3",
     },
     {
+      title: "My Heart is Yours",
+      file: "original/my-heart-is-yours.mp3",
+    },
+    {
       title: "Your Move, Dragon!",
       file: "original/your-move-dragon1.mp3",
     },
     {
-      title: "Checkmate, Darling",
-      file: "original/checkmate-darling.mp3",
+      title: "Across the Board",
+      file: "original/across-the-board.mp3",
     },
     {
       title: "Little Dragon Chess",
@@ -80,12 +84,16 @@ export const MUSIC_TRACKS = {
       file: "original/at-the-chessboard-park.mp3",
     },
     {
+      title: "The Warmest Room",
+      file: "original/the-warmest-room.mp3",
+    },
+    {
       title: "Dragonland",
       file: "original/dragonland-chess-adventure1.mp3",
     },
     {
-      title: "The Warmest Room",
-      file: "original/the-warmest-room.mp3",
+      title: "I Searched for You",
+      file: "original/i-searched-for-you-through-winter.mp3",
     },
   ],
 
@@ -107,6 +115,10 @@ export const MUSIC_TRACKS = {
       file: "christmas/christmas-little-dragons1.mp3",
     },
     {
+      title: "Christmas is Here!",
+      file: "christmas/christmas-is-here.mp3",
+    },
+    {
       title: "Ho-Ho-Ho Through the Dragon Town",
       file: "christmas/santas-dragon-town-visit.mp3",
     },
@@ -119,12 +131,16 @@ export const MUSIC_TRACKS = {
       file: "christmas/little-dragons-check-and-cheer1.mp3",
     },
     {
+      title: "Where the Rooks Stand Tall",
+      file: "christmas/where-the-rooks-stand-tall.mp3",
+    },
+    {
       title: "Chess on Ice",
       file: "christmas/dragons-on-the-lake.mp3",
     },
     {
-      title: "Christmas is Here!",
-      file: "christmas/christmas-is-here.mp3",
+      title: "Our First Christmas Flight",
+      file: "christmas/our-first-christmas-flight.mp3",
     },
     {
       title: "Checkmate, Cinnamon, Holiday!",
