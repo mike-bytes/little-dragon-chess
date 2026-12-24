@@ -10,7 +10,8 @@ const BASE_URL = ORIGIN + BASE_PATH;
 const INDEX_URL = BASE_URL + 'index.html';
 const CACHE_PREFIX = 'little-dragon-chess';
 const CACHE_NAME = 'little-dragon-chess-test';
-const PRECACHE_URLS = [INDEX_URL, BASE_URL + 'assets/app.js'];
+const MAP_IMAGE_URL = BASE_URL + 'images/maps/dragonland-christmas.webp';
+const PRECACHE_URLS = [INDEX_URL, BASE_URL + 'assets/app.js', MAP_IMAGE_URL];
 
 function createHarness() {
   const cacheStorage = new Map();
@@ -168,6 +169,61 @@ describe('service worker runtime', () => {
 
     assert.equal(response.status, 200);
     assert.equal(await response.text(), INDEX_URL);
+  });
+
+  it('serves precached artwork offline (dynamic Dragonland map image)', async () => {
+    const harness = createHarness();
+    await runLifecycleEvent(harness, 'install');
+    harness.goOffline();
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: MAP_IMAGE_URL,
+      mode: 'same-origin',
+      destination: 'image',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), MAP_IMAGE_URL);
+  });
+
+  it('serves the cached shell for a direct index.html navigation offline', async () => {
+    const harness = createHarness();
+    await runLifecycleEvent(harness, 'install');
+    harness.goOffline();
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: INDEX_URL,
+      mode: 'navigate',
+      destination: 'document',
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), INDEX_URL);
+  });
+
+  it('supports range requests for downloaded Christmas music offline', async () => {
+    const harness = createHarness();
+    const audioUrl = BASE_URL + 'audio/christmas/christmas-is-here.mp3';
+
+    harness.cacheStorage.set(
+      OFFLINE_CACHE_NAME,
+      new Map([[audioUrl, new Response('downloaded christmas')]])
+    );
+    harness.goOffline();
+
+    const response = await runFetchEvent(harness, {
+      method: 'GET',
+      url: audioUrl,
+      mode: 'no-cors',
+      destination: 'audio',
+      headers: new Headers({ range: 'bytes=0-10' }),
+    });
+
+    assert.equal(response.status, 206);
+    assert.equal(await response.text(), 'downloaded ');
+    assert.equal(response.headers.get('Content-Range'), 'bytes 0-10/20');
   });
 
   it('uses the network for HTML first and keeps the cached shell intact', async () => {
