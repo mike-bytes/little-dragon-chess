@@ -12,6 +12,10 @@ const DEFAULT_CACHE_PREFIX = 'little-dragon-chess';
 const PRECACHEABLE_PUBLIC_EXTENSIONS = new Set([
   '.png',
   '.webp',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.avif',
   '.svg',
   '.ico',
   '.webmanifest',
@@ -281,6 +285,36 @@ export function createServiceWorkerSource({
     .replace('__PRECACHE_URLS__', JSON.stringify(precacheUrls, null, 2));
 }
 
+/**
+ * Merge bundle outputs and public shell assets into the sorted, de-duplicated
+ * precache URL list. Public assets are collected from disk, so images whose
+ * URLs are built dynamically at runtime (e.g. the Dragonland theme maps) are
+ * included even though no static import references them. The service worker
+ * itself and source maps are never precached.
+ */
+export function buildPrecacheUrls({ base, bundleFiles = [], publicAssets = [] }) {
+  const normalizedBase = normalizeBase(base);
+  const urls = new Set([normalizedBase + 'index.html']);
+
+  for (const fileName of bundleFiles) {
+    if (
+      fileName === SERVICE_WORKER_FILENAME ||
+      fileName.endsWith('.map')
+    ) {
+      continue;
+    }
+    urls.add(
+      normalizedBase + (fileName.endsWith('.html') ? 'index.html' : fileName)
+    );
+  }
+
+  for (const asset of publicAssets) {
+    urls.add(normalizedBase + asset.fileName);
+  }
+
+  return [...urls].sort();
+}
+
 export default function serviceWorkerPlugin() {
   let base = '/';
   let publicDir = '';
@@ -305,21 +339,11 @@ export default function serviceWorkerPlugin() {
         .sort();
 
       const publicAssets = collectPublicAssets(publicDir);
-      const precacheUrls = new Set([base + 'index.html']);
-
-      for (const fileName of bundleFiles) {
-        if (fileName.endsWith('.html')) {
-          precacheUrls.add(base + 'index.html');
-        } else {
-          precacheUrls.add(base + fileName);
-        }
-      }
-
-      for (const asset of publicAssets) {
-        precacheUrls.add(base + asset.fileName);
-      }
-
-      const sortedPrecacheUrls = [...precacheUrls].sort();
+      const sortedPrecacheUrls = buildPrecacheUrls({
+        base,
+        bundleFiles,
+        publicAssets,
+      });
       const versionSeed = [
         'index.html',
         ...bundleFiles,
