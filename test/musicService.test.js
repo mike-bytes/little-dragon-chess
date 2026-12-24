@@ -518,7 +518,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/chess-match-treat.mp3`,
+      `${BASE_URL}audio/original/waiting-by-the-door1.mp3`,
     );
 
     service.audio.resolvePendingPlay();
@@ -547,7 +547,7 @@ describe("musicService", () => {
     await flush();
 
     assert.deepEqual(playbackErrors, []);
-    assert.equal(service.currentTrack.title, "Chess-Match Treat");
+    assert.equal(service.currentTrack.title, "Waiting by the Door");
   });
 
   it("does not reload the audio when selecting the same track", async () => {
@@ -599,7 +599,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/chess-match-treat.mp3`,
+      `${BASE_URL}audio/original/waiting-by-the-door1.mp3`,
     );
   });
 
@@ -617,7 +617,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/waiting-by-the-door1.mp3`,
+      `${BASE_URL}audio/original/chess-match-treat.mp3`,
     );
 
     assert.deepEqual(playbackErrors, []);

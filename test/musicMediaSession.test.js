@@ -139,7 +139,7 @@ describe("musicService media session", () => {
 
     service.setTrack(1, false);
 
-    assert.equal(mediaSession.metadata.title, "Chess-Match Treat");
+    assert.equal(mediaSession.metadata.title, "Waiting by the Door");
     assert.equal(mediaSession.metadata.artist, "Little Dragon Radio");
     assert.equal(mediaSession.metadata.album, "Classic");
     assert.equal(

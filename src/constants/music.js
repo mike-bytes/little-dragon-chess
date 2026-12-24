@@ -40,12 +40,12 @@ export const MUSIC_TRACKS = {
       file: "original/baby-dragons1.mp3",
     },
     {
-      title: "Chess-Match Treat",
-      file: "original/chess-match-treat.mp3",
-    },
-    {
       title: "Waiting by the Door",
       file: "original/waiting-by-the-door1.mp3",
+    },
+    {
+      title: "Chess-Match Treat",
+      file: "original/chess-match-treat.mp3",
     },
     {
       title: "Checkmate, Darling",
