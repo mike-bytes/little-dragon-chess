@@ -10,19 +10,39 @@ import "@/styles/board-theme.scss";
 
 const app = createApp(App);
 
-// --- Fix for Android Chrome 100dvh bug ---
-// On some Android Chrome versions, 100dvh doesn't properly account for
-// the browser chrome (address bar), especially when it auto-hides/shows.
-// This dynamically sets the --vh CSS variable so the layout can use
-// calc(var(--vh, 1vh) * 100) for a reliably measured height.
+// --- Fix for Android Chrome incognito viewport ---
+// On some Android Chrome versions (especially incognito), window.innerHeight
+// doesn't reliably account for the browser chrome when the address bar
+// auto-hides/shows. window.visualViewport.height provides a more accurate
+// measure of the visible viewport and fires visualviewportresize events
+// on address bar changes.
+//
+// Strategy: use visualViewport.height as the primary source, fall back
+// to innerHeight. This ensures --vh correctly reflects the actual visible
+// height for:
+//   - calc(var(--vh, 1vh) * 100) on .app
+//   - Height cascading to .dragonland-screen → .map
+//   - Safe-area handling via env(safe-area-inset-*) in App.vue
 const setVh = () => {
-  const vh = window.innerHeight * 0.01;
-  document.documentElement.style.setProperty("--vh", `${vh}px`);
+  let height;
+  if (window.visualViewport) {
+    height = window.visualViewport.height;
+  } else {
+    height = window.innerHeight;
+  }
+  document.documentElement.style.setProperty("--vh", `${height * 0.01}px`);
 };
+
 setVh();
+
+// visualViewport resize event for address bar auto-hide/show on mobile
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", setVh);
+}
+
+// Traditional resize/orientation events as fallback
 window.addEventListener("resize", setVh);
 window.addEventListener("orientationchange", setVh);
-// ----------------------------------------
 
 app.mount("#app");
 
