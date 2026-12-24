@@ -96,6 +96,9 @@ export default {
       if (this.isDeferred && this.state?.deferredReason === "music") {
         return "We'll refresh when the music stops.";
       }
+      if (this.isDeferred && this.state?.deferredReason === "dragonland") {
+        return "We'll refresh when you leave the Dragonland map.";
+      }
       if (this.isActivating) return "Finishing the update…";
       return "Update now for the latest lessons and fixes.";
     },

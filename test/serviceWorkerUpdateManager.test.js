@@ -313,15 +313,84 @@ describe('service worker update manager', () => {
     assert.equal(harness.reloads, 1);
   });
 
-  it('recognizes lesson and music blockers independently', () => {
+  it('defers an approved update while Dragonland is active', () => {
+    const harness = createManager();
+    const worker = createWorker();
+
+    harness.setBlocker('dragonland');
+    harness.manager.handleUpdateAvailable({ waiting: worker });
+    harness.manager.requestUpdate();
+
+    assert.deepEqual(worker.messages, []);
+    assert.equal(harness.reloads, 0);
+    assert.equal(harness.manager.state.deferred, true);
+    assert.equal(harness.manager.state.deferredReason, 'dragonland');
+
+    harness.manager.maybeApplyPendingUpdate();
+    assert.deepEqual(worker.messages, []);
+    assert.equal(harness.reloads, 0);
+  });
+
+  it('applies a pending update after leaving Dragonland', () => {
+    const harness = createManager();
+    const worker = createWorker();
+
+    harness.setBlocker('dragonland');
+    harness.manager.handleUpdateAvailable({ waiting: worker });
+    harness.manager.requestUpdate();
+    assert.deepEqual(worker.messages, []);
+
+    // Leaving the map for a lesson keeps deferring (lesson blocker).
+    harness.setBlocker('lesson');
+    harness.manager.maybeApplyPendingUpdate();
+    assert.deepEqual(worker.messages, []);
+    assert.equal(harness.manager.state.deferredReason, 'lesson');
+
+    // Leaving Dragonland for a non-blocked screen applies the update.
+    harness.setBlocker(null);
+    harness.manager.maybeApplyPendingUpdate();
+
+    assert.deepEqual(worker.messages, [{ type: 'SKIP_WAITING' }]);
+    assert.equal(harness.manager.state.deferred, false);
+
+    harness.serviceWorker.dispatch('controllerchange');
+    assert.equal(harness.reloads, 1);
+  });
+
+  it('does not reload on Dragonland after a controller change', () => {
+    const harness = createManager();
+
+    harness.setBlocker('dragonland');
+    harness.manager.handleUpdateAvailable({ waiting: createWorker() });
+    harness.manager.requestUpdate();
+
+    harness.serviceWorker.dispatch('controllerchange');
+    assert.equal(harness.reloads, 0);
+    assert.equal(harness.manager.state.deferredReason, 'dragonland');
+
+    harness.setBlocker(null);
+    harness.manager.maybeApplyPendingUpdate();
+
+    assert.equal(harness.reloads, 1);
+  });
+
+  it('recognizes lesson, dragonland and music blockers independently', () => {
     assert.equal(getUpdateBlocker({ currentScreen: 'lesson' }), 'lesson');
     assert.equal(getUpdateBlocker({ currentScreen: 'puzzle' }), 'lesson');
     assert.equal(getUpdateBlocker({ currentScreen: 'professor' }), 'lesson');
     assert.equal(
+      getUpdateBlocker({ currentScreen: 'dragonland' }),
+      'dragonland'
+    );
+    assert.equal(
       getUpdateBlocker({ currentScreen: 'dragonland', musicEnabled: true }),
+      'dragonland'
+    );
+    assert.equal(
+      getUpdateBlocker({ currentScreen: 'dragon-profile', musicEnabled: true }),
       'music'
     );
-    assert.equal(getUpdateBlocker({ currentScreen: 'dragonland' }), null);
+    assert.equal(getUpdateBlocker({ currentScreen: 'dragon-profile' }), null);
   });
 
   it('expires an abandoned cross-tab lock', () => {
