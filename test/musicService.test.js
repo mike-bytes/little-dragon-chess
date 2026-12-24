@@ -777,6 +777,128 @@ describe("musicService", () => {
     assert.equal(service.trackIndex, 4);
   });
 
+  it("reuses one audio element and requests full preloading", async () => {
+    const { service } = createService();
+    const audioElement = service.audio;
+
+    assert.equal(audioElement.preload, "auto");
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+
+    for (let step = 0; step < 3; step += 1) {
+      service.handleEnded();
+      assert.equal(service.audio, audioElement);
+    }
+
+    assert.equal(service.trackIndex, 3);
+
+    service.audio.resolvePendingPlay();
+    await flush();
+  });
+
+  it("does not report the load-reset pause during an automatic transition", async () => {
+    const { service, playbackStates } = createService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    assert.deepEqual(playbackStates, [true]);
+
+    // Track ends: the service advances and resets the element for the next
+    // source, which makes the browser fire a transient `pause` event.
+    service.handleEnded();
+    assert.equal(service.trackIndex, 1);
+    assert.equal(service.transitionInProgress, true);
+
+    service.audio.emit("pause");
+
+    // Still considered playing: no spurious paused state mid-transition.
+    assert.deepEqual(playbackStates, [true]);
+    assert.equal(service.transitionInProgress, true);
+
+    service.audio.emit("playing");
+
+    assert.deepEqual(playbackStates, [true, true]);
+    assert.equal(service.transitionInProgress, false);
+
+    service.audio.resolvePendingPlay();
+    await flush();
+  });
+
+  it("does not report the load-reset pause when repeat-one restarts a track", async () => {
+    const { service, playbackStates } = createService();
+
+    service.setTrack(3, false);
+    service.setRepeatMode("one");
+    service.audio.emit("playing");
+
+    service.handleEnded();
+    assert.equal(service.trackIndex, 3);
+
+    service.audio.emit("pause");
+    assert.deepEqual(playbackStates, [true]);
+
+    service.audio.emit("playing");
+    assert.deepEqual(playbackStates, [true, true]);
+
+    service.audio.resolvePendingPlay();
+    await flush();
+  });
+
+  it("still reports a genuine pause once the transitioned track is playing", async () => {
+    const { service, playbackStates } = createService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    service.handleEnded();
+    service.audio.emit("pause");
+    service.audio.emit("playing");
+
+    service.audio.emit("pause");
+
+    assert.deepEqual(playbackStates, [true, true, false]);
+
+    service.audio.resolvePendingPlay();
+    await flush();
+  });
+
+  it("reports a play() rejection during an automatic transition", async () => {
+    const { service, playbackErrors, playbackStates } = createService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+
+    service.audio.failNextPlayWith = new TypeError("play failed");
+    service.handleEnded();
+
+    await flush();
+
+    assert.equal(service.trackIndex, 1);
+    assert.equal(playbackErrors.length, 1);
+    assert.equal(playbackStates.at(-1), false);
+    assert.equal(service.transitionInProgress, false);
+
+    // The suppressed-transition state must not swallow later genuine pauses.
+    service.audio.emit("pause");
+    assert.equal(playbackStates.at(-1), false);
+  });
+
+  it("a manual pause during a transition takes effect immediately", async () => {
+    const { service, playbackStates } = createService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    service.handleEnded();
+    assert.equal(service.transitionInProgress, true);
+
+    service.pause();
+
+    assert.equal(service.transitionInProgress, false);
+    assert.deepEqual(playbackStates, [true, false]);
+
+    await flush();
+  });
+
   it("toggles playback", async () => {
     const { service } = createService();
 
@@ -794,6 +916,173 @@ describe("musicService", () => {
     assert.equal(service.audio.playCalls, 2);
 
     service.audio.resolvePendingPlay();
+    await flush();
+  });
+
+  it("reports a second pause during a transition instead of swallowing it forever", async () => {
+    const { service, playbackStates } = createService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    service.handleEnded();
+    assert.equal(service.transitionInProgress, true);
+
+    // First pause: the load-reset pause, suppressed.
+    service.audio.emit("pause");
+    assert.deepEqual(playbackStates, [true]);
+    assert.equal(service.transitionInProgress, true);
+
+    // Second pause before `playing`: playback really was interrupted
+    // (e.g. by the system while backgrounded) and must be reported.
+    service.audio.emit("pause");
+    assert.deepEqual(playbackStates, [true, false]);
+    assert.equal(service.transitionInProgress, false);
+
+    service.audio.resolvePendingPlay();
+    await flush();
+  });
+
+  it("ends the transition when play() resolves, even before a playing event", async () => {
+    const { service, playbackStates } = createService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    service.handleEnded();
+    assert.equal(service.transitionInProgress, true);
+
+    service.audio.resolvePendingPlay();
+    await flush();
+
+    assert.equal(service.transitionInProgress, false);
+
+    // A pause now is genuine and must not be swallowed.
+    service.audio.emit("pause");
+    assert.equal(playbackStates.at(-1), false);
+  });
+
+  it("retries a transient network error once mid-track, then reports a second failure", async () => {
+    const { service, playbackErrors: errors, playbackStates } =
+      createService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    const loadsBefore = service.audio.loadCalls;
+
+    service.audio.error = { code: 2, message: "Network error" };
+    service.audio.emit("error");
+
+    // One reload+play attempt on the same element, no terminal error yet.
+    assert.equal(service.audio.loadCalls, loadsBefore + 1);
+    assert.equal(service.audio.playCalls, 1);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(playbackStates, [true]);
+
+    // A second network error without intervening playback is terminal.
+    service.audio.error = { code: 2, message: "Network error again" };
+    service.audio.emit("error");
+
+    assert.equal(errors.length, 1);
+    assert.equal(playbackStates.at(-1), false);
+    assert.equal(service.audio.playCalls, 1);
+
+    service.audio.resolvePendingPlay();
+    await flush();
+  });
+
+  it("does not retry non-network media errors", async () => {
+    const { service, playbackErrors } = createService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    service.audio.error = { code: 4, message: "Unsupported source" };
+    service.audio.emit("error");
+
+    assert.equal(service.audio.playCalls, 0);
+    assert.equal(playbackErrors.length, 1);
+
+    await flush();
+  });
+
+  it("distinguishes app-requested pauses from unexpected pauses in diagnostics", async () => {
+    const { service } = createService();
+    const infos = [];
+    const originalDebug = console.debug;
+    const originalWarn = console.warn;
+    console.debug = (...args) => infos.push(args.at(-1));
+    console.warn = (...args) => infos.push(args.at(-1));
+
+    try {
+      service.setTrack(0, false);
+      service.audio.emit("playing");
+      service.pause();
+      service.audio.emit("pause");
+
+      service.audio.emit("playing");
+      service.audio.emit("pause");
+    } finally {
+      console.debug = originalDebug;
+      console.warn = originalWarn;
+    }
+
+    const pauseCauses = infos
+      .filter((info) => info && info.event === "pause")
+      .map((info) => info.cause);
+
+    assert.deepEqual(pauseCauses, ["app-requested", "unexpected"]);
+
+    const unexpected = infos.find(
+      (info) => info?.event === "pause" && info.cause === "unexpected",
+    );
+    assert.equal(unexpected.track, service.currentTrack.title);
+    assert.equal(typeof unexpected.playbackRequestId, "number");
+    assert.equal(unexpected.expectedPause, false);
+
+    await flush();
+  });
+
+  it("waiting/stalled diagnostics do not change playback state", async () => {
+    const { service, playbackStates } = createService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    service.audio.emit("waiting");
+    service.audio.emit("stalled");
+    service.audio.emit("loadstart");
+
+    assert.deepEqual(playbackStates, [true]);
+    assert.equal(service.isPlaying, true);
+
+    await flush();
+  });
+
+  it("logs page lifecycle events without pausing playback", async () => {
+    const listeners = {};
+    const fakeDocument = {
+      visibilityState: "hidden",
+      addEventListener(type, handler) {
+        listeners[type] = handler;
+      },
+      removeEventListener(type) {
+        delete listeners[type];
+      },
+    };
+    const service = new MusicService(BASE_URL, null, null, null, {
+      document: fakeDocument,
+    });
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    assert.ok(listeners.visibilitychange);
+    assert.ok(listeners.pagehide);
+
+    listeners.visibilitychange({ type: "visibilitychange" });
+    listeners.pagehide({ type: "pagehide" });
+
+    // Logging only: state is untouched and destroy removes the listeners.
+    assert.equal(service.isPlaying, true);
+    service.destroy();
+    assert.deepEqual(Object.keys(listeners), []);
+
     await flush();
   });
 });

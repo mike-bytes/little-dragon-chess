@@ -338,6 +338,67 @@ describe("musicService media session", () => {
     assert.equal(mediaSession.metadata.title, service.currentTrack.title);
   });
 
+  it("keeps playbackState playing across an automatic track transition", () => {
+    const { service, mediaSession, playbackStates } = createMediaService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    assert.equal(mediaSession.playbackState, "playing");
+
+    // Automatic advance at track end. Changing the source makes the
+    // browser fire a transient `pause`; that must not flip the session
+    // to paused (on a locked Android screen that can end the media
+    // notification/foreground service and stop background playback).
+    service.handleEnded();
+    assert.equal(service.trackIndex, 1);
+    assert.equal(
+      mediaSession.metadata.title,
+      service.currentTrack.title,
+    );
+
+    service.audio.emit("pause");
+
+    assert.equal(mediaSession.playbackState, "playing");
+    assert.deepEqual(playbackStates, [true]);
+
+    service.audio.emit("playing");
+    assert.equal(mediaSession.playbackState, "playing");
+
+    service.audio.emit("pause");
+    assert.equal(mediaSession.playbackState, "paused");
+  });
+
+  it("flips playbackState to paused on a genuine second pause during a transition", () => {
+    const { service, mediaSession } = createMediaService();
+
+    service.setTrack(0, false);
+    service.audio.emit("playing");
+    service.handleEnded();
+
+    // Load-reset pause: suppressed, session stays "playing".
+    service.audio.emit("pause");
+    assert.equal(mediaSession.playbackState, "playing");
+
+    // A further pause means the new track really was interrupted; the
+    // session must not be left claiming "playing" over a paused element.
+    service.audio.emit("pause");
+    assert.equal(mediaSession.playbackState, "paused");
+  });
+
+  it("cleans up diagnostic listeners on destroy", () => {
+    const { service } = createService({
+      mediaSession: new FakeMediaSession(),
+      MediaMetadata: FakeMediaMetadata,
+    });
+
+    service.setTrack(0, false);
+    service.destroy();
+
+    for (const type of ["waiting", "stalled", "emptied", "abort", "loadstart"]) {
+      assert.equal((service.audio._listeners[type] || []).length, 0);
+    }
+  });
+
   it("clears handlers, metadata and playbackState on destroy", () => {
     const { service, mediaSession } = createMediaService();
 
