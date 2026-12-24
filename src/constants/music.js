@@ -63,10 +63,10 @@ export const MUSIC_TRACKS = {
       title: "Your Move, Dragon!",
       file: "original/your-move-dragon1.mp3",
     },
-    // {
-    //   title: "Across the Board",
-    //   file: "original/across-the-board.mp3",
-    // },
+    {
+      title: "Would You Like to Stay Awhile",
+      file: "original/would-you-like-to-stay-awhile.mp3",
+    },
     {
       title: "Little Dragon Chess",
       file: "original/little-dragon-chess1.mp3",
