@@ -18,6 +18,7 @@
 
     <AppHeader
       v-if="currentScreen !== 'dragon-introduction'"
+      ref="appHeaderRef"
       :current-screen="currentScreen"
       :profile="dragonProfileState"
       :music-enabled="musicEnabled"
@@ -36,6 +37,7 @@
       @cycle-repeat="cycleMusicRepeat"
       @back="handleBack"
       @open-profile="openDragonProfile"
+      @music-modal-changed="handleMusicModalChanged"
     />
 
     <main
@@ -143,12 +145,26 @@
       @dismiss="handleUpdateDismissed"
     />
 
-    <ExitConfirmationModal
-      :show="showExitConfirmation"
-      :profile="dragonProfileState"
-      @stay="handleStayInApp"
-      @exit="handleExitApp"
-    />
+    <!-- Browser-only landing spot for Back at the root screen when there
+         is no earlier app history entry to return to. -->
+    <div
+      v-if="showExitScreen"
+      class="exit-screen"
+      role="presentation"
+    >
+      <div class="exit-screen__content">
+        <p class="exit-screen__text">
+          You have left Little Dragon Chess.
+        </p>
+        <button
+          type="button"
+          class="exit-screen__button"
+          @click="handleReturnFromExitScreen"
+        >
+          Return to Little Dragon Chess
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -162,7 +178,6 @@ import LessonScreen from "./components/lessons/LessonScreen.vue";
 import PuzzleScreen from "./components/PuzzleScreen.vue";
 import DragonlandScreen from "./components/DragonlandScreen.vue";
 import ProfessorLesson from "./components/professor/ProfessorLesson.vue";
-import ExitConfirmationModal from "./components/ExitConfirmationModal.vue";
 import UpdateNotification from "./components/UpdateNotification.vue";
 
 import { PuzzleEngine } from "./services/puzzleEngine";
@@ -174,6 +189,11 @@ import { PuzzleCompletionService } from "./services/puzzleCompletionService";
 import { SoundService } from "./services/soundService";
 import { MusicService } from "./services/musicService";
 import { AppNavigationService } from "./services/appNavigationService";
+import {
+  createBackNavigationController,
+  initialBackStack,
+  isStandaloneMode,
+} from "./services/backNavigationService";
 import { DragonCompanionService } from "./services/dragonCompanionService";
 import {
   getUpdateBlocker,
@@ -203,7 +223,6 @@ export default {
     PuzzleScreen,
     DragonlandScreen,
     ProfessorLesson,
-    ExitConfirmationModal,
     UpdateNotification,
   },
 
@@ -233,8 +252,7 @@ export default {
       musicShuffle: false,
       musicRepeatMode: "off",
       isChristmasTheme: isChristmasStation(loadStation()),
-      showExitConfirmation: false,
-      isExitingApp: false,
+      showExitScreen: false,
       dragonProfileState: {
         name: null,
         hatched: false,
@@ -341,9 +359,23 @@ export default {
   },
 
   watch: {
-    currentScreen() {
+    currentScreen(newScreen) {
       this.saveNavigationState();
       this.updateManager?.maybeApplyPendingUpdate();
+      this.backNavigation?.notifyScreenChanged(newScreen, {
+        fromBack: this.suppressNextBackNotify,
+      });
+      this.suppressNextBackNotify = false;
+    },
+
+    updateState() {
+      const canDismiss =
+        this.updateState?.available &&
+        !(this.updateState?.applying && !this.updateState?.deferred);
+      this.backNavigation?.setOverlayOpen(
+        "update-notification",
+        Boolean(canDismiss)
+      );
     },
 
     musicEnabled() {
@@ -404,6 +436,27 @@ export default {
       "dragon-profile",
     ]);
 
+    this.suppressNextBackNotify = false;
+    this.backNavigation = createBackNavigationController({
+      historyAdapter: {
+        get state() {
+          return window.history.state;
+        },
+        pushState: (state) =>
+          window.history.pushState(state, "", window.location.href),
+        replaceState: (state) =>
+          window.history.replaceState(state, "", window.location.href),
+        back: () => window.history.back(),
+        forward: () => window.history.forward(),
+      },
+      isStandalone: isStandaloneMode(),
+      onNavigate: (screen) => this.resolveBackNavigationScreen(screen),
+      onExitScreenChange: (open) => {
+        this.showExitScreen = open;
+      },
+      dismissTopOverlay: () => this.dismissTopBackOverlay(),
+    });
+
     this.companion = markRaw(new DragonCompanionService());
 
     this.updateManager = new ServiceWorkerUpdateManager({
@@ -454,7 +507,7 @@ export default {
   },
 
   mounted() {
-    window.addEventListener("popstate", this.handleBrowserBack);
+    window.addEventListener("popstate", this.handlePopState);
     window.addEventListener("orientationchange", this.handleOrientationChange);
     window.addEventListener("resize", this.handleResize);
 
@@ -466,11 +519,26 @@ export default {
       this.lockPortrait();
     }
 
-    window.history.pushState({ appExitGuard: true }, "", window.location.href);
+    this.backNavigation.start(
+      this.currentScreen,
+      initialBackStack(this.currentScreen, {
+        tutorialReturnScreen: this.tutorialReturnScreen,
+        profileReturnScreen: this.profileReturnScreen,
+        hasSelectedLesson: Boolean(this.selectedLesson),
+      })
+    );
+
+    const canDismissUpdate =
+      this.updateState?.available &&
+      !(this.updateState?.applying && !this.updateState?.deferred);
+    this.backNavigation.setOverlayOpen(
+      "update-notification",
+      Boolean(canDismissUpdate)
+    );
   },
 
   beforeUnmount() {
-    window.removeEventListener("popstate", this.handleBrowserBack);
+    window.removeEventListener("popstate", this.handlePopState);
     window.removeEventListener(
       "orientationchange",
       this.handleOrientationChange
@@ -494,16 +562,60 @@ export default {
       return `${this.puzzle.preMoveFen}|${this.puzzle.initialMove}|${this.puzzle.fen}`;
     },
 
-    handleBrowserBack() {
-      if (this.isExitingApp) return;
+    handlePopState(event) {
+      this.backNavigation?.handlePopState(event?.state);
+    },
 
-      window.history.pushState(
-        { appExitGuard: true },
-        "",
-        window.location.href
-      );
+    resolveBackNavigationScreen(screen) {
+      let resolved = screen;
 
-      this.showExitConfirmation = true;
+      if (resolved === "lesson" && !this.selectedLesson) {
+        resolved = "dragonland";
+      } else if (resolved === "professor" && !this.puzzle) {
+        resolved = this.currentLesson ? "puzzle" : "dragonland";
+      } else if (resolved === "puzzle" && !this.puzzle) {
+        resolved = "dragonland";
+      }
+
+      if (resolved !== this.currentScreen) {
+        this.suppressNextBackNotify = true;
+        this.currentScreen = resolved;
+      }
+
+      return resolved;
+    },
+
+    dismissTopBackOverlay() {
+      // Topmost first: the music modal (including its offline panel),
+      // then the promotion dialog, then the update notification.
+      if (this.$refs.appHeaderRef?.closeTopOverlay?.()) {
+        this.backNavigation?.setOverlayOpen("music", false);
+        return true;
+      }
+
+      if (this.$refs.puzzleScreenRef?.cancelPendingPromotion?.()) {
+        return true;
+      }
+
+      const canDismissUpdate =
+        this.updateState?.available &&
+        !(this.updateState?.applying && !this.updateState?.deferred);
+
+      if (canDismissUpdate) {
+        this.backNavigation?.setOverlayOpen("update-notification", false);
+        this.handleUpdateDismissed();
+        return true;
+      }
+
+      return false;
+    },
+
+    handleMusicModalChanged(isOpen) {
+      this.backNavigation?.setOverlayOpen("music", Boolean(isOpen));
+    },
+
+    handleReturnFromExitScreen() {
+      this.backNavigation?.returnFromExitScreen();
     },
 
     detectMobile() {
@@ -552,16 +664,6 @@ export default {
 
     handleUpdateDismissed() {
       this.updateManager?.dismiss();
-    },
-
-    handleStayInApp() {
-      this.showExitConfirmation = false;
-    },
-
-    handleExitApp() {
-      this.showExitConfirmation = false;
-      this.isExitingApp = true;
-      window.history.go(-2);
     },
 
     toggleMusic() {
@@ -1208,5 +1310,52 @@ export default {
   .landscape-overlay {
     display: none !important;
   }
+}
+
+/* Browser exit screen — Back at Dragonland with no earlier app entry. */
+.exit-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--app-bg, #faf7fc);
+  color: var(--app-text, #494256);
+  font-family: "Nunito", "Arial Rounded MT Bold", Arial, sans-serif;
+}
+
+.exit-screen__content {
+  text-align: center;
+}
+
+.exit-screen__text {
+  margin: 0 0 20px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.exit-screen__button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 14px;
+  background: #8b6ab1;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.exit-screen__button:hover {
+  transform: translateY(-1px);
+}
+
+.exit-screen__button:focus-visible {
+  outline: 3px solid #9b7bc4;
+  outline-offset: 2px;
 }
 </style>

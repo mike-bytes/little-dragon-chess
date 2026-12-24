@@ -45,6 +45,7 @@
   </header>
 
   <MusicModal
+    ref="musicModalRef"
     :is-open="isMusicModalOpen"
     :tracks="musicTracks"
     :current-track-index="currentTrackIndex"
@@ -116,6 +117,7 @@ export default {
   emits: [
     "back",
     "open-profile",
+    "music-modal-changed",
     "toggle-music",
     "next-track",
     "previous-track",
@@ -158,6 +160,21 @@ export default {
       return (
         DRAGON_EVOLUTION_STAGES[selectedIndex] ?? DRAGON_EVOLUTION_STAGES[0]
       );
+    },
+  },
+
+  watch: {
+    isMusicModalOpen(isOpen) {
+      this.$emit("music-modal-changed", isOpen);
+    },
+  },
+
+  methods: {
+    closeTopOverlay() {
+      if (!this.isMusicModalOpen) return false;
+      if (this.$refs.musicModalRef?.closeTopOverlay?.()) return true;
+      this.isMusicModalOpen = false;
+      return true;
     },
   },
 };

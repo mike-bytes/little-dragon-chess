@@ -323,6 +323,15 @@ export default {
       return this.$refs.chessBoardRef?.rejectIncorrectMove();
     },
 
+    cancelPendingPromotion() {
+      const board = this.$refs.chessBoardRef;
+
+      if (!board?.pendingPromotion) return false;
+
+      board.cancelPromotion();
+      return true;
+    },
+
     playOpeningMove() {
       if (!this.openingAnimationEnabled || !this.boardReady) {
         return false;

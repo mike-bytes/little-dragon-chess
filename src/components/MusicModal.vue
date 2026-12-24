@@ -799,6 +799,20 @@ export default {
       this.$nextTick(() => this.$refs.offlineDownloadButton?.focus());
     },
 
+    closeTopOverlay() {
+      if (this.isOfflinePanelOpen) {
+        this.closeOfflinePanel();
+        return true;
+      }
+
+      if (this.isOpen) {
+        this.$emit("close");
+        return true;
+      }
+
+      return false;
+    },
+
     async downloadOffline() {
       if (this.isStationDownloading || !this.online) return;
 
