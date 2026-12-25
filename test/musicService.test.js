@@ -518,7 +518,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/waiting-by-the-door1.mp3`,
+      `${BASE_URL}audio/${MUSIC_TRACKS.default[1].file}`,
     );
 
     service.audio.resolvePendingPlay();
@@ -547,7 +547,10 @@ describe("musicService", () => {
     await flush();
 
     assert.deepEqual(playbackErrors, []);
-    assert.equal(service.currentTrack.title, "Waiting by the Door");
+    assert.equal(
+      service.currentTrack.title,
+      MUSIC_TRACKS.default[1].title,
+    );
   });
 
   it("does not reload the audio when selecting the same track", async () => {
@@ -563,7 +566,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/baby-dragons1.mp3`,
+      `${BASE_URL}audio/${MUSIC_TRACKS.default[0].file}`,
     );
 
     assert.deepEqual(trackChanges, [0, 0]);
@@ -599,7 +602,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/waiting-by-the-door1.mp3`,
+      `${BASE_URL}audio/${MUSIC_TRACKS.default[1].file}`,
     );
   });
 
@@ -617,7 +620,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/original/chess-match-treat.mp3`,
+      `${BASE_URL}audio/${MUSIC_TRACKS.default[2].file}`,
     );
 
     assert.deepEqual(playbackErrors, []);
@@ -657,7 +660,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/christmas/two-dragons-one-december.mp3`,
+      `${BASE_URL}audio/${MUSIC_TRACKS.christmas[0].file}`,
     );
   });
 
@@ -673,7 +676,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/christmas/two-dragons-one-december.mp3`,
+      `${BASE_URL}audio/${MUSIC_TRACKS.christmas[0].file}`,
     );
 
     service.audio.resolvePendingPlay();
@@ -692,7 +695,7 @@ describe("musicService", () => {
 
     assert.equal(
       service.audio.src,
-      `${BASE_URL}audio/christmas/two-dragons-one-december.mp3`,
+      `${BASE_URL}audio/${MUSIC_TRACKS.christmas[0].file}`,
     );
   });
 
