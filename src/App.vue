@@ -3,19 +3,6 @@
     class="app"
     :class="{ 'app--christmas': isChristmasTheme }"
   >
-    <!-- Landscape overlay: shown when mobile device is not in portrait mode -->
-    <div
-      v-if="isMobile && isLandscape"
-      class="landscape-overlay"
-    >
-      <div class="landscape-overlay__content">
-        <span class="landscape-overlay__icon">↻</span>
-        <p class="landscape-overlay__text">
-          Please rotate your device to portrait mode
-        </p>
-      </div>
-    </div>
-
     <AppHeader
       v-if="currentScreen !== 'dragon-introduction'"
       ref="appHeaderRef"
@@ -276,11 +263,6 @@ export default {
       // Tracks the opening animation for the current puzzle.
       puzzleOpeningPlayedSignature: null,
 
-      // True when the device is held in landscape orientation.
-      isLandscape: false,
-
-      // True when running on a mobile device (touch-capable or small screen).
-      isMobile: false,
     };
   },
 
@@ -508,16 +490,6 @@ export default {
 
   mounted() {
     window.addEventListener("popstate", this.handlePopState);
-    window.addEventListener("orientationchange", this.handleOrientationChange);
-    window.addEventListener("resize", this.handleResize);
-
-    this.detectMobile();
-    this.checkOrientation();
-
-    // Only lock portrait on mobile devices; desktop keeps wide views.
-    if (this.isMobile) {
-      this.lockPortrait();
-    }
 
     this.backNavigation.start(
       this.currentScreen,
@@ -539,11 +511,6 @@ export default {
 
   beforeUnmount() {
     window.removeEventListener("popstate", this.handlePopState);
-    window.removeEventListener(
-      "orientationchange",
-      this.handleOrientationChange
-    );
-    window.removeEventListener("resize", this.handleResize);
     this.companion.destroy();
     this.music?.destroy();
     this.updateManager?.destroy();
@@ -616,46 +583,6 @@ export default {
 
     handleReturnFromExitScreen() {
       this.backNavigation?.returnFromExitScreen();
-    },
-
-    detectMobile() {
-      this.isMobile =
-        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-          navigator.userAgent
-        ) || window.innerWidth <= 768;
-    },
-
-    lockPortrait() {
-      // Only enforce portrait lock on mobile devices.
-      if (!this.isMobile) return;
-
-      if (screen.orientation && typeof screen.orientation.lock === "function") {
-        screen.orientation.lock("portrait").catch(() => {
-          // Orientation lock not supported or denied; rely on CSS overlay instead.
-        });
-      }
-    },
-
-    unlockPortrait() {
-      if (
-        screen.orientation &&
-        typeof screen.orientation.unlock === "function"
-      ) {
-        screen.orientation.unlock();
-      }
-    },
-
-    checkOrientation() {
-      this.isLandscape = window.innerWidth > window.innerHeight;
-    },
-
-    handleOrientationChange() {
-      this.checkOrientation();
-      this.lockPortrait();
-    },
-
-    handleResize() {
-      this.checkOrientation();
     },
 
     handleUpdateRequested() {
@@ -1269,45 +1196,6 @@ export default {
     --main-pad-bottom: 8px;
 
     gap: 6px;
-  }
-}
-
-/* Landscape overlay — shown when device is rotated to landscape */
-.landscape-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--app-bg, #faf7fc);
-  color: var(--app-text, #494256);
-  font-family: "Nunito", "Arial Rounded MT Bold", Arial, sans-serif;
-}
-
-.landscape-overlay__content {
-  text-align: center;
-  padding: 24px;
-}
-
-.landscape-overlay__icon {
-  display: block;
-  font-size: 48px;
-  margin-bottom: 16px;
-  line-height: 1;
-}
-
-.landscape-overlay__text {
-  font-size: 20px;
-  font-weight: 700;
-  margin: 0;
-  line-height: 1.4;
-}
-
-/* Hide overlay when in portrait */
-@media screen and (orientation: portrait) {
-  .landscape-overlay {
-    display: none !important;
   }
 }
 

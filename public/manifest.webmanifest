@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#1e1b2e",
   "theme_color": "#1e1b2e",
-  "orientation": "any",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "/little-dragon-chess/icon-192.png",
