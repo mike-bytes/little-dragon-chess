@@ -1,6 +1,7 @@
 import { createApp } from "vue";
 import App from "./App.vue";
 import { registerServiceWorker } from "./pwa/registerServiceWorker";
+import { useOrientationLock } from "./services/orientationLockService";
 
 import "chessground/assets/chessground.base.css";
 import "chessground/assets/chessground.brown.css";
@@ -44,6 +45,17 @@ if (window.visualViewport) {
 window.addEventListener("resize", setVh);
 window.addEventListener("orientationchange", setVh);
 
+// --- Best-effort portrait orientation lock ---
+// Attempt to lock the screen to portrait after the app has mounted and
+// the document is visible.  All errors are swallowed so the app continues
+// normally regardless of whether the lock succeeds.
+const orientationLock = useOrientationLock();
+
+// Mount the app.
 app.mount("#app");
 
+// Initialize orientation lock after the app is mounted so the DOM is ready.
+orientationLock.initialize();
+
+// Register the service worker.
 registerServiceWorker();
