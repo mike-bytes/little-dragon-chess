@@ -226,14 +226,17 @@ export class PuzzleSessionService {
     // Offline fallback: select a bundled puzzle for the current lesson theme
     // and load it using the same puzzle engine flow as online puzzles.
     try {
-      selected = await this.selectOffline({
-        lesson: this.lesson,
-        targetRating: this.targetRating,
-        seenPuzzleIds: this.seenPuzzleIds,
-        unavailablePuzzleIds: this.unavailablePuzzleIds,
-        completedPuzzleIds,
-        random: Math.random,
-      });
+      selected = await this.selectOffline(
+        {
+          lesson: this.lesson,
+          targetRating: this.targetRating,
+          seenPuzzleIds: this.seenPuzzleIds,
+          unavailablePuzzleIds: this.unavailablePuzzleIds,
+          completedPuzzleIds,
+          random: Math.random,
+        },
+        this.select
+      );
 
       const puzzle = await this.retrieveOffline(selected.id);
 
