@@ -6,7 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint . --ext .vue,.js"
+    "lint": "eslint . --ext .vue,.js",
+    "test": "vitest run"
+  },
+  "vitest": {
+    "testFilePattern": "**/*.test.js",
+    "environment": "node"
   },
   "keywords": [],
   "author": "",

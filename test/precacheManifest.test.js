@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   buildPrecacheUrls,
   collectPublicAssets,
+  getPrecacheUrls,
 } from '../scripts/vite-plugin-service-worker.js';
 import { buildOfflineManifest } from '../scripts/vite-plugin-offline-content.js';
 import { DRAGONLAND_MAP_IMAGES } from '../src/constants/dragonland.js';
@@ -174,6 +175,31 @@ describe('precache manifest', () => {
     assert.ok(imageCount >= 17, `expected >=17 images, got ${imageCount}`);
     assert.ok(imageTotal > 0);
     assert.ok(total >= imageTotal);
+  });
+
+  it('includes the curated offline puzzle collection in the production precache', () => {
+    const urls = getPrecacheUrls({
+      base: BASE,
+      bundleFiles: ['index.html', 'assets/index.js'],
+      publicAssets: collectPublicAssets(publicDir),
+    });
+
+    const offlineUrl = BASE + 'data/puzzles/offline-puzzles.json';
+    assert.ok(urls.includes(offlineUrl), 'offline puzzle collection is not precached');
+  });
+
+  it('does not precache the online puzzle indexes, only the curated offline collection', () => {
+    const urls = getPrecacheUrls({
+      base: BASE,
+      bundleFiles: [],
+      publicAssets: collectPublicAssets(publicDir),
+    });
+
+    const onlineIndexes = urls.filter((url) =>
+      url.startsWith(BASE + 'data/puzzles/') && url.endsWith('.json')
+    );
+
+    assert.deepEqual(onlineIndexes, [BASE + 'data/puzzles/offline-puzzles.json']);
   });
 
   it('keeps user-managed music downloads separate from the app shell', () => {
