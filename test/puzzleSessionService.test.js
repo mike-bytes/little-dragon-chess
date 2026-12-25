@@ -1,6 +1,23 @@
-import { describe, it } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSessionService } from '../src/services/puzzleSessionService.js';
+import {
+  selectOfflinePuzzle,
+  recordOnlineSourceFailure,
+} from '../src/services/offlinePuzzleService.js';
+import { getOfflinePuzzleById } from '../src/services/offlinePuzzleService.js';
+import { clearOfflineCollectionCache } from '../src/services/offlinePuzzleService.js';
+import { selectPuzzle } from '../src/services/puzzleSelectionService.js';
+
+const originalFetch = globalThis.fetch;
+
+function installFetch(response) {
+  globalThis.fetch = async () => response;
+}
+
+function restoreFetch() {
+  globalThis.fetch = originalFetch;
+}
 
 const lesson = {
   id: 'mate-in-1',
@@ -59,6 +76,15 @@ function createSession({
 }
 
 describe('PuzzleSessionService', () => {
+  beforeEach(() => {
+    clearOfflineCollectionCache();
+  });
+
+  afterEach(() => {
+    restoreFetch();
+    clearOfflineCollectionCache();
+  });
+
   it('starts a lesson at its starting rating', () => {
     const session = createSession();
 
@@ -205,6 +231,51 @@ describe('PuzzleSessionService', () => {
     await assert.rejects(session.loadNextPuzzle(), /Offline collection missing/);
     assert.equal(session.state.currentPuzzle, null);
     assert.equal(session.state.completedCount, 0);
+  });
+
+  it('loads a bundled offline puzzle using the real offline selection pipeline', async () => {
+    installFetch({
+      ok: true,
+      json: async () => ({
+        version: 1,
+        puzzles: [
+          {
+            id: 'offline-1',
+            fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1',
+            preMoveFen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+            initialMove: 'e2e4',
+            solution: ['e7e5'],
+            rating: 500,
+            themes: ['mateIn1'],
+          },
+        ],
+      }),
+    });
+
+    // Treat the online source as unavailable so the load goes straight to the
+    // offline fallback path (as it does on a real mobile device offline).
+    recordOnlineSourceFailure();
+
+    const session = new PuzzleSessionService({
+      lessons: [lesson],
+      select: selectPuzzle,
+      retrieve: async () => {
+        throw new Error('Lichess unreachable');
+      },
+      selectOffline: selectOfflinePuzzle,
+      retrieveOffline: getOfflinePuzzleById,
+    });
+
+    session.startLesson('mate-in-1');
+
+    // Before the fix this threw "t is not a function" because selectOfflinePuzzle
+    // was invoked without its required selectPuzzle argument.
+    const puzzle = await session.loadNextPuzzle();
+
+    assert.equal(puzzle.id, 'offline-1');
+    assert.equal(puzzle.source, 'offline');
+    assert.equal(puzzle.theme, 'mateIn1');
+    assert.equal(session.state.currentPuzzle.id, 'offline-1');
   });
 
   it('resets lesson progress when starting another lesson', async () => {
