@@ -30,3 +30,8 @@ yosemite-sync.json
 *.node
 
 .clinerules/
+
+scripts/analysis*.mjs
+scripts/analysis*-output.txt
+scripts/generate-offline-puzzles.mjs
+scripts/puzzles.csv

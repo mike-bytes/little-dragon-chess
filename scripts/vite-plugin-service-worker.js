@@ -315,6 +315,30 @@ export function buildPrecacheUrls({ base, bundleFiles = [], publicAssets = [] })
   return [...urls].sort();
 }
 
+/**
+ * Build the full production precache URL list, including the curated offline
+ * puzzle collection. `buildPrecacheUrls()` deliberately excludes the entire
+ * data directory (to avoid precaching the 91 MB online puzzle indexes), so the
+ * small curated offline-puzzles.json is appended here explicitly.
+ *
+ * @param {Object} options
+ * @param {string} options.base - Deployment base path.
+ * @param {string[]} [options.bundleFiles] - Vite bundle asset file names.
+ * @param {Array<{fileName: string, hash: string}>} [options.publicAssets] - Public shell assets.
+ * @returns {string[]} Sorted, de-duplicated precache URLs.
+ */
+export function getPrecacheUrls({ base, bundleFiles = [], publicAssets = [] }) {
+  const urls = buildPrecacheUrls({ base, bundleFiles, publicAssets });
+
+  const offlinePuzzlesUrl = base + 'data/puzzles/offline-puzzles.json';
+  if (!urls.includes(offlinePuzzlesUrl)) {
+    urls.push(offlinePuzzlesUrl);
+    urls.sort();
+  }
+
+  return urls;
+}
+
 export default function serviceWorkerPlugin() {
   let base = '/';
   let publicDir = '';
@@ -339,15 +363,17 @@ export default function serviceWorkerPlugin() {
         .sort();
 
       const publicAssets = collectPublicAssets(publicDir);
-      const sortedPrecacheUrls = buildPrecacheUrls({
+      const sortedPrecacheUrls = getPrecacheUrls({
         base,
         bundleFiles,
         publicAssets,
       });
+
       const versionSeed = [
         'index.html',
         ...bundleFiles,
         ...publicAssets.map((asset) => asset.fileName + ':' + asset.hash),
+        'data/puzzles/offline-puzzles.json',
       ].join('\n');
 
       const cachePrefix = DEFAULT_CACHE_PREFIX;

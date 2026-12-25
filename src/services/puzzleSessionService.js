@@ -1,7 +1,14 @@
 import LESSONS, { LESSON_CONFIG } from "../lessons/lessonMetadata.js";
 import { selectPuzzle } from "./puzzleSelectionService.js";
 import { getPuzzleById } from "./puzzleService.js";
-
+import {
+  selectOfflinePuzzle,
+  getOfflinePuzzleById,
+  recordOnlineSourceFailure,
+  recordOnlineSourceSuccess,
+  isOnlineSourceAvailable,
+} from "./offlinePuzzleService.js";
+import { offlinePuzzleProgress } from "./offlinePuzzleProgressService.js";
 const SESSION_STORAGE_KEY = "chess-puzzle-trainer-session";
 
 /**
@@ -12,11 +19,17 @@ export class PuzzleSessionService {
     lessons = LESSONS,
     select = selectPuzzle,
     retrieve = getPuzzleById,
+    selectOffline = selectOfflinePuzzle,
+    retrieveOffline = getOfflinePuzzleById,
+    progress = offlinePuzzleProgress,
     storage = globalThis.localStorage,
   } = {}) {
     this.lessons = lessons;
     this.select = select;
     this.retrieve = retrieve;
+    this.selectOffline = selectOffline;
+    this.retrieveOffline = retrieveOffline;
+    this.progress = progress;
     this.storage = storage;
 
     this.lesson = null;
@@ -78,6 +91,11 @@ export class PuzzleSessionService {
     this.currentPuzzleHadIncorrectMove = false;
     this.ratingEligible = true;
     this.unavailablePuzzleIds.clear();
+
+    // Each lesson gets a fresh attempt at the online source. Once Lichess
+    // fails within a lesson we avoid repeated network requests until the
+    // next lesson (or until a successful online retrieval).
+    recordOnlineSourceSuccess();
 
     if (!preserveActivePuzzle) {
       this.clearActivePuzzle();
@@ -167,15 +185,57 @@ export class PuzzleSessionService {
       throw new Error("Complete the active puzzle before loading another");
     }
 
-    const selected = await this.select({
-      lesson: this.lesson,
-      targetRating: this.targetRating,
-      seenPuzzleIds: this.seenPuzzleIds,
-      unavailablePuzzleIds: this.unavailablePuzzleIds,
-    });
+    const completedPuzzleIds = offlinePuzzleProgress.loadCompletedIds();
+    let selected = null;
 
+    // Try the online Lichess source first when it is believed to be
+    // reachable. Availability is based on actual fetch outcomes, not
+    // navigator.onLine, which can report online when Lichess is unreachable.
+    if (isOnlineSourceAvailable()) {
+      try {
+        selected = await this.select({
+          lesson: this.lesson,
+          targetRating: this.targetRating,
+          seenPuzzleIds: this.seenPuzzleIds,
+          unavailablePuzzleIds: this.unavailablePuzzleIds,
+        });
+
+        const puzzle = await this.retrieve(selected);
+
+        recordOnlineSourceSuccess();
+
+        this.seenPuzzleIds.add(selected.id);
+        this.currentPuzzle = {
+          ...puzzle,
+          theme: selected.theme,
+        };
+        this.currentPuzzleHadIncorrectMove = false;
+        this.ratingEligible = true;
+
+        return this.currentPuzzle;
+      } catch (error) {
+        // Lichess retrieval failed (offline or unreachable). Fall back to the
+        // bundled offline puzzle collection instead of propagating the error.
+        recordOnlineSourceFailure();
+        if (selected) {
+          this.unavailablePuzzleIds.add(selected.id);
+        }
+      }
+    }
+
+    // Offline fallback: select a bundled puzzle for the current lesson theme
+    // and load it using the same puzzle engine flow as online puzzles.
     try {
-      const puzzle = await this.retrieve(selected);
+      selected = await this.selectOffline({
+        lesson: this.lesson,
+        targetRating: this.targetRating,
+        seenPuzzleIds: this.seenPuzzleIds,
+        unavailablePuzzleIds: this.unavailablePuzzleIds,
+        completedPuzzleIds,
+        random: Math.random,
+      });
+
+      const puzzle = await this.retrieveOffline(selected.id);
 
       this.seenPuzzleIds.add(selected.id);
       this.currentPuzzle = {
@@ -187,7 +247,10 @@ export class PuzzleSessionService {
 
       return this.currentPuzzle;
     } catch (error) {
-      this.unavailablePuzzleIds.add(selected.id);
+      // Missing or exhausted offline collection: degrade gracefully.
+      if (selected) {
+        this.unavailablePuzzleIds.add(selected.id);
+      }
       throw error;
     }
   }
@@ -206,6 +269,9 @@ export class PuzzleSessionService {
       throw new Error("There is no active puzzle");
     }
 
+    const puzzleId = this.currentPuzzle.id;
+    const isOffline = this.currentPuzzle.source === 'offline';
+
     this.completedCount += 1;
     this.targetRating = Math.min(
       this.lesson.ratingMax,
@@ -215,6 +281,10 @@ export class PuzzleSessionService {
     this.currentPuzzleHadIncorrectMove = false;
     this.ratingEligible = true;
     this.clearActivePuzzle();
+
+    if (isOffline) {
+      this.progress.markCompleted(puzzleId);
+    }
 
     return this.state;
   }

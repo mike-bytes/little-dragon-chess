@@ -27,14 +27,34 @@ const fullPuzzle = {
   theme: 'mateIn1',
 };
 
+const offlineSelectedPuzzle = {
+  id: 'offline-puzzle',
+  rating: 550,
+  theme: 'mateIn1',
+};
+
+const offlineFullPuzzle = {
+  id: 'offline-puzzle',
+  fen: 'offline-fen',
+  solution: ['d2d4'],
+  rating: 550,
+  themes: ['mateIn1'],
+  source: 'offline',
+  theme: 'mateIn1',
+};
+
 function createSession({
   select = async () => selectedPuzzle,
   retrieve = async () => fullPuzzle,
+  selectOffline = async () => offlineSelectedPuzzle,
+  retrieveOffline = async () => offlineFullPuzzle,
 } = {}) {
   return new PuzzleSessionService({
     lessons: [lesson],
     select,
     retrieve,
+    selectOffline,
+    retrieveOffline,
   });
 }
 
@@ -152,7 +172,7 @@ describe('PuzzleSessionService', () => {
     assert.equal(session.state.targetRating, 400);
   });
 
-  it('marks a puzzle unavailable when retrieval fails', async () => {
+  it('falls back to a bundled puzzle when Lichess retrieval fails', async () => {
     const session = createSession({
       retrieve: async () => {
         throw new Error('Lichess unavailable');
@@ -161,9 +181,28 @@ describe('PuzzleSessionService', () => {
 
     session.startLesson('mate-in-1');
 
-    await assert.rejects(session.loadNextPuzzle(), /Lichess unavailable/);
+    const puzzle = await session.loadNextPuzzle();
 
+    assert.deepEqual(puzzle, offlineFullPuzzle);
+    assert.equal(session.state.currentPuzzle.id, 'offline-puzzle');
+    // The failed online puzzle is marked unavailable so it is not retried.
     assert.ok(session.unavailablePuzzleIds.has('puzzle123'));
+    assert.equal(session.state.completedCount, 0);
+  });
+
+  it('marks a puzzle unavailable when both online and offline retrieval fail', async () => {
+    const session = createSession({
+      retrieve: async () => {
+        throw new Error('Lichess unavailable');
+      },
+      selectOffline: async () => {
+        throw new Error('Offline collection missing');
+      },
+    });
+
+    session.startLesson('mate-in-1');
+
+    await assert.rejects(session.loadNextPuzzle(), /Offline collection missing/);
     assert.equal(session.state.currentPuzzle, null);
     assert.equal(session.state.completedCount, 0);
   });
